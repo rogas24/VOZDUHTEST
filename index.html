@@ -182,6 +182,47 @@ textarea.fld{min-height:84px}
 .arow2 .fld{margin-bottom:0}
 .lbl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2px 2px 6px}
 
+/* balance bar */
+.bal{display:flex;gap:8px;margin-bottom:16px}
+.bal-i{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 14px;display:flex;flex-direction:column;gap:2px}
+.bal-i .bal-c{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bal-i b{font-family:var(--disp);font-weight:800;font-size:20px}
+.bal-i.up{border-color:color-mix(in srgb,var(--win) 45%,transparent)}.bal-i.up b{color:var(--win)}
+.bal-i.dn{border-color:color-mix(in srgb,var(--loss) 40%,transparent)}.bal-i.dn b{color:var(--loss)}
+
+/* segmented control */
+.seg{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg.cur{margin-bottom:0;flex:none}
+.segb{flex:1;padding:10px;border-radius:10px;font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}
+.segb.on{background:var(--acc);color:var(--acc-ink)}
+.seg.cur .segb{min-width:48px;font-size:17px;padding:10px 12px}
+.hint{font-size:12px;color:var(--dim);font-weight:600;margin:-4px 2px 12px}
+
+/* daily dispute */
+.d.daily:before{background:var(--acc)}
+.strip{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 8px;margin:4px -2px 2px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.dc{flex:none;width:44px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted)}
+.dc.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel2))}
+.dc .wd{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.dc b{font-family:var(--disp);font-weight:800;font-size:15px;color:var(--text)}
+.dc .dots{display:flex;gap:3px}
+.dc .dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.dc .dots i.y{background:var(--win)}.dc .dots i.n{background:var(--loss)}
+.dsel{text-align:center;font-weight:800;font-size:13px;color:var(--muted);margin:6px 0 10px}
+.mk-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mk-lbl{font-size:12.5px;font-weight:700;color:var(--muted);flex-basis:100%}
+.mk{flex:1;min-width:120px;padding:11px;border-radius:13px;font-weight:800;font-size:14px;background:var(--panel2);border:1px solid var(--line2);color:var(--text)}
+.mk.y.on{background:color-mix(in srgb,var(--win) 22%,var(--panel2));border-color:var(--win);color:var(--win)}
+.mk.n.on{background:color-mix(in srgb,var(--loss) 18%,var(--panel2));border-color:var(--loss);color:var(--loss)}
+.mk:active{transform:scale(.97)}
+.dopp{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.dsum{display:flex;gap:8px;margin-bottom:8px}
+.dsum div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.dsum b{display:block;font-family:var(--disp);font-weight:800;font-size:18px;color:var(--text);margin-top:2px}
+.dres{font-size:14px;font-weight:700;text-align:center;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.pp .info .mon{color:var(--muted)}
+
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:90;background:var(--panel2);
   border:1px solid var(--line2);border-radius:14px;padding:12px 18px;font-weight:700;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -226,7 +267,7 @@ function render(){
   const app=$('#app');
   if(!authed()){app.innerHTML=loginView();mountLogin();return}
   if(!UI.ready){app.innerHTML=header()+`<div class="empty"><span class="spin"></span> загрузка…</div>`;return}
-  let h=header()+hero();
+  let h=header()+hero()+balanceBar();
   const inbox=BETS.filter(b=>b.status==='proposed'&&b.mine==='b').length;
   h+=`<div class="tabs">
     <button data-tab="bets" class="${UI.tab==='bets'?'on':''}">🥊 Споры ${inbox?`<span class="cnt">${inbox}</span>`:''}</button>
@@ -263,14 +304,80 @@ function ago(tsSec){const s=Math.max(0,Math.floor(Date.now()/1000-tsSec));
 function left(ts){const s=Math.max(0,Math.floor(ts-Date.now()/1000));
   if(s<3600)return Math.floor(s/60)+' мин';if(s<86400)return Math.floor(s/3600)+' ч';return Math.floor(s/86400)+' дн';}
 
+/* ---------- деньги / валюта ---------- */
+const CURSYM={USD:'$',RUB:'₽'};
+function money(amt,cur){amt=Number(amt)||0;const s=CURSYM[cur]||'$';
+  const n=Number.isInteger(amt)?String(amt):String(Math.round(amt*100)/100);return n+' '+s}
+function moneySigned(amt,cur){amt=Number(amt)||0;const sign=amt>0?'+':amt<0?'−':'';return sign+money(Math.abs(amt),cur)}
+function balanceBar(){const m=(ME&&ME.money)||{};
+  const items=['USD','RUB'].map(c=>({c,v:Number(m[c])||0})).filter(x=>x.v!==0);
+  if(!items.length)return '';
+  return `<div class="bal">${items.map(x=>`<div class="bal-i ${x.v>0?'up':'dn'}">
+    <span class="bal-c">${x.c==='RUB'?'Рубли ₽':'Доллары $'}</span><b>${moneySigned(x.v,x.c)}</b></div>`).join('')}</div>`}
+
+/* ---------- ежедневные споры ---------- */
+const DAYMS=86400000;
+let DSEL={}; // betId -> 'YYYY-MM-DD' выбранный день
+function pad2(n){return String(n).padStart(2,'0')}
+function keyOf(ms){const d=new Date(ms);return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())}
+function isoOf(ms){const d=new Date(ms);return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate())}
+function utcMid(dt){return Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate())}
+function dayList(b){
+  const today=utcMid(new Date());
+  const start=b.ts?utcMid(new Date(b.ts*1000)):today;
+  const from=Math.max(start,today-13*DAYMS);
+  const days=[];for(let t=from;t<=today;t+=DAYMS)days.push(t);
+  return days;
+}
+function dailyCard(b){
+  const amt=Number(b.amt)||0,cur=b.cur||'USD';
+  const myPid=String(ME.id),oppPid=String(b.mine==='a'?b.b:b.a),oppName=oppOf(b).name;
+  const marks=b.marks||{};
+  const days=dayList(b);const lastIso=isoOf(days[days.length-1]);
+  const sel=DSEL[b.id]||lastIso;const selMs=Date.parse(sel+'T00:00:00Z');
+  const WD=['вс','пн','вт','ср','чт','пт','сб'];
+  const mv=(pid,ms)=>marks[pid+'_'+keyOf(ms)]||'';
+  let myMiss=0,oppMiss=0;
+  for(const k in marks){if(marks[k]!=='n')continue;if(k.indexOf(myPid+'_')===0)myMiss++;else if(k.indexOf(oppPid+'_')===0)oppMiss++}
+  const net=(oppMiss-myMiss)*amt;
+  const strip=days.map(ms=>{const d=new Date(ms);const isSel=isoOf(ms)===sel;
+    return `<button class="dc ${isSel?'sel':''}" data-dc="${isoOf(ms)}" data-id="${b.id}">
+      <span class="wd">${WD[d.getUTCDay()]}</span><b>${d.getUTCDate()}</b>
+      <span class="dots"><i class="${mv(myPid,ms)}"></i><i class="${mv(oppPid,ms)}"></i></span></button>`}).join('');
+  const mySel=mv(myPid,selMs),oppSel=mv(oppPid,selMs);
+  const selTxt=new Date(selMs).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+  const res=net>0?`Тебе должны <b style="color:var(--win)">${money(net,cur)}</b>`
+           :net<0?`Ты должен <b style="color:var(--loss)">${money(-net,cur)}</b>`
+           :'Пока ровно — никто не должен';
+  const live=b.status==='active'||b.status==='conflict';
+  return `<div class="d daily p">
+    <div class="d-top"><div class="d-vs">${ava(oppOf(b).ava,oppName)}<span class="nm">${esc(oppName)}</span></div>
+      <span class="d-badge" style="--c:var(--acc)">📅 Ежедневный</span></div>
+    <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
+    <div class="d-stake">Ставка: <b>${money(amt,cur)}</b> за каждый пропуск</div>
+    ${b.ts?`<div class="d-time">⏱ идёт ${ago(b.ts)}</div>`:''}
+    <div class="strip">${strip}</div>
+    <div class="dsel">${selTxt}</div>
+    <div class="mk-row"><span class="mk-lbl">Твоя отметка за этот день:</span>
+      <button class="mk y ${mySel==='y'?'on':''}" data-mk="y" data-id="${b.id}" data-day="${sel}">✓ Выполнил</button>
+      <button class="mk n ${mySel==='n'?'on':''}" data-mk="n" data-id="${b.id}" data-day="${sel}">✕ Пропустил</button></div>
+    <div class="dopp">${esc(oppName)}: ${oppSel==='y'?'<b style="color:var(--win)">✓ выполнил</b>':oppSel==='n'?'<b style="color:var(--loss)">✕ пропустил</b>':'<span style="color:var(--dim)">не отметил</span>'}</div>
+    <div class="dsum"><div>Твои пропуски<b>${myMiss}</b></div><div>Пропуски ${esc(oppName)}<b>${oppMiss}</b></div></div>
+    <div class="dres">${res}</div>
+    ${live?`<div class="d-act" style="margin-top:10px">${cancelBtns(b)}</div>${cancelNote(b)}`:''}
+  </div>`;
+}
+
 function betsView(){
   const by=st=>BETS.filter(b=>st(b));
+  const one=b=>b.kind!=='daily';
   const inbox=by(b=>b.status==='proposed'&&b.mine==='b');
   const sent=by(b=>b.status==='proposed'&&b.mine==='a');
-  const active=by(b=>b.status==='active'&&b.mine!=='judge'&&!claimedByMe(b)&&!claimedByOpp(b));
-  const toConfirm=by(b=>b.status==='active'&&b.mine!=='judge'&&claimedByOpp(b)&&!claimedByMe(b));
-  const waiting=by(b=>b.status==='active'&&b.mine!=='judge'&&claimedByMe(b)&&!claimedByOpp(b));
-  const conflict=by(b=>b.status==='conflict'&&b.mine!=='judge');
+  const dailyOn=by(b=>b.kind==='daily'&&b.mine!=='judge'&&(b.status==='active'||b.status==='conflict'));
+  const active=by(b=>one(b)&&b.status==='active'&&b.mine!=='judge'&&!claimedByMe(b)&&!claimedByOpp(b));
+  const toConfirm=by(b=>one(b)&&b.status==='active'&&b.mine!=='judge'&&claimedByOpp(b)&&!claimedByMe(b));
+  const waiting=by(b=>one(b)&&b.status==='active'&&b.mine!=='judge'&&claimedByMe(b)&&!claimedByOpp(b));
+  const conflict=by(b=>one(b)&&b.status==='conflict'&&b.mine!=='judge');
   const done=by(b=>b.status==='resolved'&&b.mine!=='judge');
   const judging=by(b=>b.mine==='judge'&&(b.status==='active'||b.status==='conflict'));
   let h='';
@@ -278,6 +385,7 @@ function betsView(){
   if(inbox.length)h+=sec('Тебе бросили вызов',inbox.map(card).join(''));
   if(toConfirm.length)h+=sec('Подтверди исход',toConfirm.map(card).join(''));
   if(conflict.length)h+=sec('⚠️ Спорный результат',conflict.map(card).join(''));
+  if(dailyOn.length)h+=sec('📅 Ежедневные споры',dailyOn.map(dailyCard).join(''));
   if(active.length)h+=sec('Активные споры',active.map(card).join(''));
   if(waiting.length)h+=sec('Ждут соперника',waiting.map(card).join(''));
   if(sent.length)h+=sec('Отправленные',sent.map(card).join(''));
@@ -295,17 +403,16 @@ function card(b){
   let cls='p',badge='',acts='',note='';
   if(b.status==='resolved'){const iWon=(b.winner===ME.id);cls=iWon?'w':'l';badge=`<span class="d-badge">${iWon?'🏆 Победа':'💀 Поражение'}</span>`;acts=`<button class="bt gh" data-act="rematch" data-id="${b.id}">🔄 Реванш</button>`}
   else if(b.status==='conflict'){cls='c';badge='<span class="d-badge">Спорно</span>'}
-  else if(b.status==='proposed'&&b.mine==='b'){badge='<span class="d-badge">Вызов</span>'}
+  else if(b.status==='proposed'&&b.mine==='b'){badge=`<span class="d-badge">${b.kind==='daily'?'📅 Ежедневный вызов':'Вызов'}</span>`}
   else badge='<span class="d-badge">Активно</span>';
 
   if(b.status==='proposed'&&b.mine==='b')
     acts=`<button class="bt pri" data-act="accept" data-id="${b.id}">✅ Принять</button><button class="bt gh" data-act="decline" data-id="${b.id}">Отклонить</button>`;
-  else if(b.status==='proposed'&&b.mine==='a'){note='<div class="d-note">⏳ Ждём ответа соперника</div>';acts=`<button class="bt gh" data-act="cancel" data-id="${b.id}">Отменить</button>`}
-  else if(b.status==='active'&&!claimedByMe(b)&&!claimedByOpp(b))
-    acts=resultBtns(b)+`<button class="bt gh" data-act="cancel" data-id="${b.id}">Отмена</button>`;
-  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">🏁 Соперник говорит, что победил <b style="color:var(--text)">${esc(claimMeansOppSaysWinner(b))}</b>. Подтверди:</div>`;acts=resultBtns(b)}
-  else if(b.status==='active'&&claimedByMe(b)){note='<div class="d-note">⏳ Ты отметил исход — ждём подтверждения</div>';acts=`<button class="bt gh" data-act="cancel" data-id="${b.id}">Отменить</button>`}
-  else if(b.status==='conflict'){note='<div class="d-note">Вы указали разных победителей. Переголосуйте честно:</div>';acts=resultBtns(b)+`<button class="bt gh" data-act="cancel" data-id="${b.id}">Отмена</button>`}
+  else if(b.status==='proposed'&&b.mine==='a'){note='<div class="d-note">⏳ Ждём ответа соперника</div>';acts=cancelBtns(b)}
+  else if(b.status==='active'&&!claimedByMe(b)&&!claimedByOpp(b)){note=cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
+  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">🏁 Соперник говорит, что победил <b style="color:var(--text)">${esc(claimMeansOppSaysWinner(b))}</b>. Подтверди:</div>`+cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
+  else if(b.status==='active'&&claimedByMe(b)){note='<div class="d-note">⏳ Ты отметил исход — ждём подтверждения</div>'+cancelNote(b);acts=cancelBtns(b)}
+  else if(b.status==='conflict'){note='<div class="d-note">Вы указали разных победителей. Переголосуйте честно:</div>'+cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
 
   const live=b.status==='proposed'||b.status==='active'||b.status==='conflict';
   let tmr='';
@@ -315,11 +422,17 @@ function card(b){
   return `<div class="d ${cls}">
     <div class="d-top"><div class="d-vs">${ava(o.ava,o.name)}<span class="nm">${esc(o.name)}</span></div>${badge}</div>
     <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
-    ${b.stake?`<div class="d-stake">Ставка: <b>${esc(b.stake)}</b></div>`:''}
+    ${stakeLine(b)}
     ${tmr}
     ${note}
     ${acts?`<div class="d-act">${acts}</div>`:''}
   </div>`;
+}
+function stakeLine(b){
+  const amt=Number(b.amt)||0;
+  if(amt>0)return `<div class="d-stake">Ставка: <b>${money(amt,b.cur)}</b>${b.kind==='daily'?' за пропуск':''}</div>`;
+  if(b.stake)return `<div class="d-stake">Ставка: <b>${esc(b.stake)}</b></div>`;
+  return '';
 }
 function resultBtns(b){return `<button class="bt win" data-act="result" data-id="${b.id}" data-side="me">Победил я</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="opp">Победил ${esc(oppOf(b).name)}</button>`}
 function cancelNote(b){if(b.status==='proposed'||!b.cr)return '';
@@ -335,7 +448,7 @@ function judgeCard(b){
   return `<div class="d c">
     <div class="d-top"><div class="d-vs"><span class="nm">${esc(b.na)}</span><span class="vs">🆚</span><span class="nm">${esc(b.nb)}</span></div><span class="d-badge">⚖️ Ты судья</span></div>
     <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
-    ${b.stake?`<div class="d-stake">Ставка: <b>${esc(b.stake)}</b></div>`:''}
+    ${stakeLine(b)}
     ${(b.ts&&live)?`<div class="d-time">⏱ идёт ${ago(b.ts)}</div>`:''}
     <div class="d-note">Реши, кто прав — вердикт окончательный:</div>
     <div class="d-act"><button class="bt win" data-act="result" data-id="${b.id}" data-side="ja">Победил ${esc(b.na)}</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="jb">Победил ${esc(b.nb)}</button></div>
@@ -384,18 +497,31 @@ function h2h(pid){let w=0,l=0;pid=String(pid);BETS.forEach(b=>{if(b.status!=='re
 function openChallenge(to,nick,pf){pf=pf||{};
   const hh=h2h(to);const hhs=(hh.w||hh.l)?`<div class="h2h">Личный счёт с ${esc(nick)}: <b class="w">${hh.w}</b> : <b class="l">${hh.l}</b></div>`:'';
   const judges=PEOPLE.filter(p=>p.id!==String(to)).map(p=>`<option value="${p.id}">${esc(p.nick)}</option>`).join('');
+  const kind=pf.kind==='daily'?'daily':'one';const cur=pf.cur==='RUB'?'RUB':'USD';
+  const isD=kind==='daily';
   $('#ov').innerHTML=`<div class="sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h3>Вызов: ${esc(nick)}</h3><button class="x" data-close>×</button></div>
     ${hhs}
-    <div class="sub">О чём спорим? Победит тот, кто окажется прав.</div>
-    <textarea class="fld" id="c-terms" placeholder="Напр.: «Спартак выиграет в выходные» или «Я сброшу 3 кг за месяц»" maxlength="500">${esc(pf.terms||'')}</textarea>
-    <input class="fld" id="c-stake" placeholder="Ставка (необязательно): ужин, 1000₽, желание…" maxlength="120" value="${esc(pf.stake||'')}">
-    <div class="sub">Срок подвести итог</div>
-    <select class="fld" id="c-dl"><option value="0">Без срока</option><option value="1">1 день</option><option value="3">3 дня</option><option value="7">неделя</option><option value="14">2 недели</option></select>
-    <div class="sub">Судья (необязательно — исход решит он один)</div>
-    <select class="fld" id="c-judge"><option value="">Без судьи — решаем вдвоём</option>${judges}</select>
-    <button class="bt pri" style="width:100%;padding:14px" data-act="send-challenge" data-id="${to}">🥊 Бросить вызов</button>
+    <div class="sub">Тип спора</div>
+    <div class="seg" id="c-kind">
+      <button type="button" class="segb ${isD?'':'on'}" data-k="one">🥊 Обычный</button>
+      <button type="button" class="segb ${isD?'on':''}" data-k="daily">📅 Ежедневный</button></div>
+    <div class="sub" id="c-tlbl">${isD?'Что отмечаем каждый день?':'О чём спорим? Победит тот, кто окажется прав.'}</div>
+    <textarea class="fld" id="c-terms" placeholder="Напр.: «Спартак выиграет в выходные» или «Бегаю каждое утро»" maxlength="500">${esc(pf.terms||'')}</textarea>
+    <div class="sub">Ставка</div>
+    <div class="arow2" style="margin-bottom:6px">
+      <input class="fld" id="c-amt" type="number" min="0" inputmode="decimal" placeholder="0" style="flex:1" value="${pf.amt!=null?esc(pf.amt):''}">
+      <div class="seg cur" id="c-cur">
+        <button type="button" class="segb ${cur==='USD'?'on':''}" data-c="USD">$</button>
+        <button type="button" class="segb ${cur==='RUB'?'on':''}" data-c="RUB">₽</button></div></div>
+    <div class="hint" id="c-amthint">${isD?'Сумма за каждый пропущенный день — уходит сопернику':'Сумма, которую проигравший отдаёт победителю'}</div>
+    <div id="c-extra" style="${isD?'display:none':''}">
+      <div class="sub">Срок подвести итог</div>
+      <select class="fld" id="c-dl"><option value="0">Без срока</option><option value="1">1 день</option><option value="3">3 дня</option><option value="7">неделя</option><option value="14">2 недели</option></select>
+      <div class="sub">Судья (необязательно — исход решит он один)</div>
+      <select class="fld" id="c-judge"><option value="">Без судьи — решаем вдвоём</option>${judges}</select></div>
+    <button class="bt pri" style="width:100%;padding:14px" data-act="send-challenge" data-id="${to}">${isD?'📅 Отправить ежедневный спор':'🥊 Бросить вызов'}</button>
   </div>`;
   $('#ov').classList.add('on');setTimeout(()=>{const t=$('#c-terms');t&&t.focus()},100);
 }
@@ -405,6 +531,7 @@ function openProfile(){const me=ME||{nick:'',w:0,l:0};
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">${ava(me.ava,me.nick)}
       <div><div style="font-size:22px;font-weight:800"><span style="color:var(--win)">${me.w||0}</span> : <span style="color:var(--loss)">${me.l||0}</span></div>
       <div style="color:var(--muted);font-size:13px;font-weight:600">побед : поражений</div></div></div>
+    ${balanceBar()||''}
     <div class="sub">Аватар</div>
     <div style="display:flex;gap:8px;margin-bottom:16px">
       <button class="bt pri" style="flex:1" data-act="my-ava">🖼 ${me.ava?'Сменить':'Загрузить'} аватар</button>
@@ -452,10 +579,10 @@ function admBets(){
     const win=b.winner?pname(b.winner):'';
     return `<div class="arow">
       <div class="at"><b>${esc(pname(b.a))} 🆚 ${esc(pname(b.b))}</b><span class="st">${ST[b.status]||b.status}</span></div>
-      <div class="terms">${esc(b.terms)||'(без описания)'}${b.stake?` · ставка: ${esc(b.stake)}`:''}${win?` · 🏆 ${esc(win)}`:''}</div>
+      <div class="terms">${b.kind==='daily'?'📅 ':''}${esc(b.terms)||'(без описания)'}${Number(b.amt)>0?` · ставка: ${money(b.amt,b.cur)}`:b.stake?` · ставка: ${esc(b.stake)}`:''}${win?` · 🏆 ${esc(win)}`:''}</div>
       <div class="achips">
-        <button class="achip w" data-aact="resolve" data-id="${b.id}" data-w="a">Победил ${esc(pname(b.a))}</button>
-        <button class="achip w" data-aact="resolve" data-id="${b.id}" data-w="b">Победил ${esc(pname(b.b))}</button>
+        ${b.kind==='daily'?'':`<button class="achip w" data-aact="resolve" data-id="${b.id}" data-w="a">Победил ${esc(pname(b.a))}</button>
+        <button class="achip w" data-aact="resolve" data-id="${b.id}" data-w="b">Победил ${esc(pname(b.b))}</button>`}
         <button class="achip g" data-aact="resolve" data-id="${b.id}" data-w="void">Аннулировать</button>
         <button class="achip d" data-aact="delbet" data-id="${b.id}">🗑 Удалить</button>
       </div></div>`}).join('');
@@ -533,24 +660,41 @@ document.addEventListener('click',e=>{
     return;
   }
   if(e.target===$('#ov')){closeOv();return}
+  // переключатель типа спора в модалке
+  const kb=e.target.closest('[data-k]');if(kb){const k=kb.dataset.k;hp();
+    document.querySelectorAll('#c-kind .segb').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+    const d=k==='daily';const ex=$('#c-extra');if(ex)ex.style.display=d?'none':'';
+    const tl=$('#c-tlbl');if(tl)tl.textContent=d?'Что отмечаем каждый день?':'О чём спорим? Победит тот, кто окажется прав.';
+    const ah=$('#c-amthint');if(ah)ah.textContent=d?'Сумма за каждый пропущенный день — уходит сопернику':'Сумма, которую проигравший отдаёт победителю';
+    const sb=$('[data-act="send-challenge"]');if(sb)sb.textContent=d?'📅 Отправить ежедневный спор':'🥊 Бросить вызов';return}
+  // переключатель валюты
+  const cb=e.target.closest('[data-c]');if(cb){hp();document.querySelectorAll('#c-cur .segb').forEach(x=>x.classList.toggle('on',x===cb));return}
+  // выбор дня в ежедневном споре
+  const dc=e.target.closest('[data-dc]');if(dc){DSEL[dc.dataset.id]=dc.dataset.dc;hp();render();return}
+  // отметка дня
+  const mk=e.target.closest('[data-mk]');if(mk){hp();act('mark',{id:mk.dataset.id,day:mk.dataset.day,v:mk.dataset.mk});return}
   const a=e.target.closest('[data-act]');if(!a)return;const act0=a.dataset.act,id=a.dataset.id;hp();
   if(act0==='admin'){openAdmin();return}
   if(act0==='profile'){openProfile();return}
   if(act0==='my-ava'){pickMyAvatar();return}
   if(act0==='my-ava-clear'){saveMyAva('');return}
   if(act0==='challenge'){openChallenge(id,a.dataset.nick);return}
-  if(act0==='rematch'){const b=BETS.find(x=>x.id==id);if(!b)return;const oid=b.mine==='a'?b.b:b.a;closeOv();openChallenge(oid,oppOf(b).name,{terms:b.terms,stake:b.stake});return}
+  if(act0==='rematch'){const b=BETS.find(x=>x.id==id);if(!b)return;const oid=b.mine==='a'?b.b:b.a;closeOv();openChallenge(oid,oppOf(b).name,{terms:b.terms,amt:Number(b.amt)>0?b.amt:'',cur:b.cur,kind:b.kind});return}
   if(act0==='invite'){const link='https://t.me/'+ONLINE.bot;
     try{if(TG&&TG.openTelegramLink){TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Залетай в ВОЗДУХ — рубимся в споры 🥊'));return}}catch(e){}
     try{navigator.clipboard.writeText(link);toast('🔗 Ссылка скопирована: '+link)}catch(e){toast('Ссылка: '+link)}return}
   if(act0==='send-challenge'){const terms=$('#c-terms').value.trim();if(!terms){toast('Напиши, о чём спор');return}
-    const stake=$('#c-stake').value.trim();const dd=parseInt($('#c-dl').value,10)||0;
-    const deadline=dd>0?Math.floor(Date.now()/1000)+dd*86400:'';const judge=$('#c-judge').value||'';
-    closeOv();act('propose',{to:id,terms,stake,deadline,judge},'🥊 Вызов отправлен!');return}
+    const kn=$('#c-kind .segb.on');const kind=kn?kn.dataset.k:'one';
+    const cn=$('#c-cur .segb.on');const cur=cn?cn.dataset.c:'USD';
+    const amount=Math.max(0,parseFloat($('#c-amt').value)||0);
+    let deadline='',judge='';
+    if(kind!=='daily'){const dd=parseInt(($('#c-dl')||{}).value,10)||0;deadline=dd>0?Math.floor(Date.now()/1000)+dd*86400:'';judge=($('#c-judge')||{}).value||''}
+    closeOv();act('propose',{to:id,terms,kind,amount,cur,deadline,judge},kind==='daily'?'📅 Ежедневный спор отправлен!':'🥊 Вызов отправлен!');return}
   if(act0==='save-nick'){const nick=$('#p-nick').value.trim();if(!nick){toast('Впиши имя');return}closeOv();act('setnick',{nick},'✅ Сохранено');return}
   if(act0==='accept')return act('accept',{id},'Спор принят!');
   if(act0==='decline')return act('decline',{id});
   if(act0==='cancel')return act('cancel',{id});
+  if(act0==='cancel-reject')return act('cancel_reject',{id});
   if(act0==='result'){const b=BETS.find(x=>x.id==id);if(!b)return;const s=a.dataset.side;
     let winner; if(s==='ja')winner='a'; else if(s==='jb')winner='b';   // вердикт судьи — сторона напрямую
     else winner=(s==='me')?b.mine:(b.mine==='a'?'b':'a');               // участник: я/соперник -> a/b
