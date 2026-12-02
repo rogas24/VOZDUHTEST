@@ -56,11 +56,13 @@ h1,h2,h3{margin:0}
 .hero .big .w{}.hero .big .sep{opacity:.55;font-size:28px}.hero .big .l{opacity:.78}
 .hero .sub{font-size:12.5px;font-weight:700;opacity:.85}
 .hero .rk{position:absolute;right:18px;top:16px;text-align:right;font-weight:800;font-size:12px;opacity:.9}
+.hero-bar{height:6px;border-radius:999px;background:rgba(5,37,29,.22);margin-top:11px;overflow:hidden;position:relative}
+.hero-bar i{display:block;height:100%;border-radius:999px;background:var(--acc-ink);opacity:.82;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 
 /* tabs */
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tabs button{flex:1;padding:11px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
-  font-weight:800;font-size:14px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{flex:1;padding:11px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
+  font-weight:800;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .tabs .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--loss);color:#fff;font-size:11px;display:grid;place-items:center}
 .tabs button.on .cnt{background:var(--acc-ink);color:var(--acc)}
@@ -223,6 +225,60 @@ textarea.fld{min-height:84px}
 .dres{font-size:14px;font-weight:700;text-align:center;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
 .pp .info .mon{color:var(--muted)}
 
+/* money balance card */
+.money{border-radius:20px;padding:15px 18px;margin-bottom:16px;border:1px solid var(--line);background:var(--panel);position:relative;overflow:hidden}
+.money:after{content:"";position:absolute;right:-20%;top:-60%;width:55%;height:220%;transform:rotate(18deg);background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--c,var(--acc)) 10%,transparent),transparent)}
+.money.up{--c:var(--win);border-color:color-mix(in srgb,var(--win) 38%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--win) 11%,var(--panel)),var(--panel))}
+.money.dn{--c:var(--loss);border-color:color-mix(in srgb,var(--loss) 36%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--loss) 10%,var(--panel)),var(--panel))}
+.money.ze{--c:var(--dim)}
+.m-lab{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.m-big{font-family:var(--disp);font-weight:900;font-size:30px;line-height:1;position:relative}
+.money.up .m-big{color:var(--win)}.money.dn .m-big{color:var(--loss)}
+.m-sub{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.m-sub .mu{color:var(--win)}.m-sub .md{color:var(--loss)}
+.m-rate{font-size:11px;font-weight:600;color:var(--dim);margin-top:5px}
+
+/* deadline chips */
+.dl-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dlc{padding:8px 12px;border-radius:11px;background:var(--panel2);border:1px solid var(--line2);font-weight:700;font-size:13px;color:var(--muted)}
+.dlc.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.dlc:active{transform:scale(.96)}
+input.fld[type=date]{color-scheme:dark;cursor:pointer}
+
+/* группы: рейтинг пропусков */
+.glead-t{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 2px 8px}
+.glead{display:flex;flex-direction:column;gap:6px}
+.glr{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:7px 11px}
+.glr.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}
+.glr .gp{width:20px;text-align:center;font-family:var(--disp);font-weight:800;font-size:13px;color:var(--muted);flex:none}
+.glr .ava{width:30px;height:30px;font-size:12px}
+.glr .gn{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.glr .gmiss{font-size:12.5px;font-weight:700;color:var(--muted);flex:none}
+
+/* группы: создание — выбор участников */
+.gmembs{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:230px;overflow-y:auto}
+.gmemb{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:13px;padding:9px 12px;cursor:pointer}
+.gmemb input{position:absolute;opacity:0;width:0;height:0}
+.gmemb-c{width:22px;height:22px;border-radius:7px;border:2px solid var(--line2);flex:none;display:grid;place-items:center;transition:.15s}
+.gmemb input:checked~.gmemb-c{background:var(--acc);border-color:var(--acc)}
+.gmemb input:checked~.gmemb-c:after{content:"✓";color:var(--acc-ink);font-weight:900;font-size:13px}
+.gmemb .ava{width:32px;height:32px;font-size:13px}
+.gmemb-n{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmemb input:checked~.gmemb-n{color:var(--acc)}
+
+/* группы: выбор модели расчёта */
+.payseg{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.payb{text-align:left;padding:12px 14px;border-radius:13px;background:var(--panel2);border:1px solid var(--line2);font-weight:700;font-size:13.5px;color:var(--muted);line-height:1.3}
+.payb.on{background:color-mix(in srgb,var(--acc) 14%,var(--panel2));border-color:var(--acc);color:var(--text)}
+
+/* лента */
+.fe{display:flex;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px 14px;margin-bottom:8px;animation:rise .3s both}
+.fe .fi{font-size:18px;flex:none;width:26px;text-align:center}
+.fe .ft{flex:1;min-width:0}
+.fe .fh{font-size:13.5px;font-weight:600;line-height:1.35;color:var(--text)}
+.fe .fh b{font-weight:800}
+.fe .fa{font-size:11px;font-weight:600;color:var(--dim);margin-top:3px}
+
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:90;background:var(--panel2);
   border:1px solid var(--line2);border-radius:14px;padding:12px 18px;font-weight:700;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -239,7 +295,7 @@ textarea.fld{min-height:84px}
 const ONLINE={fn:'https://bpsgmrhlksiijodnbtqq.supabase.co/rest/v1/rpc/spory',key:'sb_publishable_Wie5BO9uNd3p4iOwustMXA_RX0RJPcr',bot:'vozduhgamebot'};
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 let LOGIN=null; try{LOGIN=JSON.parse(localStorage.getItem('spory_login')||'null')}catch(e){}
-let ME=null,PEOPLE=[],BETS=[],UI={tab:'bets',busy:false,ready:false,err:''};
+let ME=null,PEOPLE=[],BETS=[],GROUPS=[],FEED=[],UI={tab:'bets',busy:false,ready:false,err:''};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.innerHTML=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -253,7 +309,7 @@ async function req(action,body){
   if(!r.ok){const m=(j&&(j.message||j.error))||('HTTP '+r.status);throw new Error(m)}
   return j;
 }
-function apply(j){if(!j)return;ME=j.me||ME;PEOPLE=j.people||[];BETS=j.bets||[];UI.ready=true;UI.err=''}
+function apply(j){if(!j)return;ME=j.me||ME;PEOPLE=j.people||[];BETS=j.bets||[];GROUPS=j.groups||[];FEED=j.feed||[];UI.ready=true;UI.err=''}
 
 async function load(){try{apply(await req('load'));}catch(e){UI.err=e.message}render()}
 async function act(action,body,okMsg){if(UI.busy)return;UI.busy=true;render();
@@ -268,12 +324,14 @@ function render(){
   if(!authed()){app.innerHTML=loginView();mountLogin();return}
   if(!UI.ready){app.innerHTML=header()+`<div class="empty"><span class="spin"></span> загрузка…</div>`;return}
   let h=header()+hero()+balanceBar();
-  const inbox=BETS.filter(b=>b.status==='proposed'&&b.mine==='b').length;
+  const inbox=BETS.filter(b=>b.status==='proposed'&&b.mine==='b').length
+    +GROUPS.filter(g=>g.mine==='invited').length;
   h+=`<div class="tabs">
     <button data-tab="bets" class="${UI.tab==='bets'?'on':''}">🥊 Споры ${inbox?`<span class="cnt">${inbox}</span>`:''}</button>
+    <button data-tab="feed" class="${UI.tab==='feed'?'on':''}">📣 Лента</button>
     <button data-tab="people" class="${UI.tab==='people'?'on':''}">👥 Люди</button>
     <button data-tab="top" class="${UI.tab==='top'?'on':''}">🏆 Топ</button></div>`;
-  h+=UI.tab==='bets'?betsView():UI.tab==='people'?peopleView():topView();
+  h+=UI.tab==='bets'?betsView():UI.tab==='feed'?feedView():UI.tab==='people'?peopleView():topView();
   app.innerHTML=h;
 }
 function header(){
@@ -293,6 +351,7 @@ function hero(){
   return `<div class="hero"><div class="lab">Мой счёт</div>
     <div class="big"><span class="w">${me.w||0}</span><span class="sep">:</span><span class="l">${me.l||0}</span></div>
     <div class="sub">${tot?`${rate}% побед · ${tot} ${plural(tot,'спор','спора','споров')}`:'Споров ещё не было — вызови кого-нибудь 👇'}</div>
+    ${tot?`<div class="hero-bar"><i style="width:${rate}%"></i></div>`:''}
     <div class="rk">${PEOPLE.length?`#${rank}<br><span style="opacity:.7;font-weight:700">в рейтинге</span>`:''}</div></div>`;
 }
 function plural(n,a,b,c){n=Math.abs(n)%100;const n1=n%10;if(n>10&&n<20)return c;if(n1>1&&n1<5)return b;if(n1===1)return a;return c}
@@ -309,11 +368,33 @@ const CURSYM={USD:'$',RUB:'₽'};
 function money(amt,cur){amt=Number(amt)||0;const s=CURSYM[cur]||'$';
   const n=Number.isInteger(amt)?String(amt):String(Math.round(amt*100)/100);return n+' '+s}
 function moneySigned(amt,cur){amt=Number(amt)||0;const sign=amt>0?'+':amt<0?'−':'';return sign+money(Math.abs(amt),cur)}
+
+// курс ₽ за $1 — тянем актуальный, с запасным значением
+let RATE=79.4,RATE_TS=0;
+try{const c=JSON.parse(localStorage.getItem('vz_rate')||'null');if(c&&c.r>0){RATE=c.r;RATE_TS=c.t||0}}catch(e){}
+async function loadRate(){
+  try{
+    const r=await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json',{cache:'no-store'});
+    const j=await r.json();const v=j&&j.usd&&Number(j.usd.rub);
+    if(v>0){RATE=v;RATE_TS=Date.now();try{localStorage.setItem('vz_rate',JSON.stringify({r:v,t:RATE_TS}))}catch(e){}if(UI.ready)render();}
+  }catch(e){/* остаёмся на запасном курсе */}
+}
+function rubToUsd(rub){return (Number(rub)||0)/(RATE||79.4)}
+// единый баланс в долларах: доллары как есть + рубли по текущему курсу
 function balanceBar(){const m=(ME&&ME.money)||{};
-  const items=['USD','RUB'].map(c=>({c,v:Number(m[c])||0})).filter(x=>x.v!==0);
-  if(!items.length)return '';
-  return `<div class="bal">${items.map(x=>`<div class="bal-i ${x.v>0?'up':'dn'}">
-    <span class="bal-c">${x.c==='RUB'?'Рубли ₽':'Доллары $'}</span><b>${moneySigned(x.v,x.c)}</b></div>`).join('')}</div>`}
+  const usd=Number(m.USD)||0, rub=Number(m.RUB)||0;
+  if(!usd && !rub)return '';
+  const total=Math.round((usd+rubToUsd(rub))*100)/100;
+  const cls=total>0?'up':total<0?'dn':'ze';
+  const parts=[];
+  if(usd)parts.push(`<span class="${usd>0?'mu':'md'}">${moneySigned(usd,'USD')}</span>`);
+  if(rub)parts.push(`<span class="${rub>0?'mu':'md'}">${moneySigned(rub,'RUB')}</span> <span style="color:var(--dim)">≈ ${moneySigned(Math.round(rubToUsd(rub)*100)/100,'USD')}</span>`);
+  return `<div class="money ${cls}">
+    <div class="m-lab">💰 Баланс по спорам</div>
+    <div class="m-big">${moneySigned(total,'USD')}</div>
+    ${parts.length>1||rub?`<div class="m-sub">${parts.join('<span style="color:var(--dim)">·</span>')}</div>`:''}
+    ${rub?`<div class="m-rate">рубли пересчитаны по курсу ${Math.round(RATE*10)/10} ₽ за $1</div>`:''}
+  </div>`;}
 
 /* ---------- ежедневные споры ---------- */
 const DAYMS=86400000;
@@ -368,6 +449,83 @@ function dailyCard(b){
   </div>`;
 }
 
+/* ---------- групповые споры ---------- */
+function payoutText(g){const amt=Number(g.amt)||0,cur=g.cur;
+  return g.payout==='split'?`Пропустил день — платишь ${money(amt,cur)}, делится между выполнившими`
+       :g.payout==='loser'?`В конце тот, у кого больше всех пропусков, платит ${money(amt,cur)} каждому`
+       :'Без денег — только рейтинг пропусков';}
+function groupCard(g){
+  const myPid=String(ME.id),members=g.members||[],marks=g.marks||{};
+  const inCount=members.filter(m=>m.state==='in').length;
+  const isOwner=String(g.owner)===myPid, closed=g.status==='closed';
+  if(g.mine==='invited'){
+    return `<div class="d daily p"><div class="d-top"><div class="d-vs"><span class="nm">👥 ${esc(g.title)}</span></div><span class="d-badge" style="--c:var(--acc)">Групповой вызов</span></div>
+      <div class="d-stake">${payoutText(g)}</div>
+      <div class="d-note">Тебя зовут в групповой ежедневный спор. Участники: ${members.map(m=>esc(m.name)).join(', ')}</div>
+      <div class="d-act"><button class="bt pri" data-gact="accept" data-id="${g.id}">✅ Участвовать</button><button class="bt gh" data-gact="decline" data-id="${g.id}">Отклонить</button></div></div>`;
+  }
+  const days=dayList({ts:g.ts});const sel=DSEL['g'+g.id]||isoOf(days[days.length-1]);const selMs=Date.parse(sel+'T00:00:00Z');
+  const WD=['вс','пн','вт','ср','чт','пт','сб'];const mv=(pid,ms)=>marks[pid+'_'+keyOf(ms)]||'';
+  const strip=days.map(ms=>{const d=new Date(ms);const isSel=isoOf(ms)===sel;
+    return `<button class="dc ${isSel?'sel':''}" data-gdc="${isoOf(ms)}" data-id="${g.id}"><span class="wd">${WD[d.getUTCDay()]}</span><b>${d.getUTCDate()}</b><span class="dots"><i class="${mv(myPid,ms)}"></i></span></button>`}).join('');
+  const mySel=mv(myPid,selMs);
+  const selTxt=new Date(selMs).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+  const inMembers=members.filter(m=>m.state==='in');
+  const lead=inMembers.map((m,i)=>{const me=m.pid===myPid;const top=closed&&i===inMembers.length-1&&m.miss>0&&inMembers[0].miss!==inMembers[inMembers.length-1].miss;
+    return `<div class="glr ${me?'me':''}"><span class="gp">${i+1}</span>${ava(m.ava,m.name)}
+      <span class="gn">${esc(m.name)}${me?' <span class="youtag">ты</span>':''}</span>
+      <span class="gmiss">${m.miss} ${plural(m.miss,'пропуск','пропуска','пропусков')}</span></div>`}).join('');
+  return `<div class="d daily p">
+    <div class="d-top"><div class="d-vs"><span class="nm">👥 ${esc(g.title)}</span></div><span class="d-badge" style="--c:var(--acc)">${closed?'🏁 Завершён':'Групповой'}</span></div>
+    <div class="d-stake">${payoutText(g)}</div>
+    <div class="d-time">⏱ идёт ${ago(g.ts)} · ${inCount} ${plural(inCount,'участник','участника','участников')}</div>
+    ${!closed&&g.mine==='in'?`<div class="strip">${strip}</div><div class="dsel">${selTxt}</div>
+      <div class="mk-row"><span class="mk-lbl">Твоя отметка за этот день:</span>
+      <button class="mk y ${mySel==='y'?'on':''}" data-gmk="y" data-id="${g.id}" data-day="${sel}">✓ Выполнил</button>
+      <button class="mk n ${mySel==='n'?'on':''}" data-gmk="n" data-id="${g.id}" data-day="${sel}">✕ Пропустил</button></div>`:''}
+    <div class="glead-t">Рейтинг пропусков</div>
+    <div class="glead">${lead}</div>
+    ${isOwner&&!closed?`<div class="d-act" style="margin-top:10px"><button class="bt gh" data-gact="close" data-id="${g.id}">🏁 Завершить и посчитать</button></div>`:''}
+  </div>`;
+}
+function openGroupCreate(){
+  const ppl=PEOPLE.map(p=>`<label class="gmemb"><input type="checkbox" value="${p.id}"><span class="gmemb-c"></span>${ava(p.ava,p.nick)}<span class="gmemb-n">${esc(p.nick)}</span></label>`).join('');
+  $('#ov').innerHTML=`<div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3>Групповой спор</h3><button class="x" data-close>×</button></div>
+    <div class="sub">Что отмечаем каждый день?</div>
+    <textarea class="fld" id="g-title" placeholder="Напр.: «Бегаем каждое утро» — кто пропустит, тот платит" maxlength="200"></textarea>
+    <div class="sub">Кого зовём</div>
+    <div class="gmembs">${ppl||'<div class="empty" style="padding:10px">Нет людей — позови друзей в бота.</div>'}</div>
+    <div class="sub">Как считаем</div>
+    <div class="payseg" id="g-payout">
+      <button type="button" class="payb on" data-po="split">💸 Пропустил — платишь тем, кто выполнил</button>
+      <button type="button" class="payb" data-po="loser">🥇 В конце: больше всех пропусков — платит каждому</button>
+      <button type="button" class="payb" data-po="none">🏅 Без денег — только рейтинг</button></div>
+    <div id="g-money">
+      <div class="sub">Ставка за пропуск дня</div>
+      <div class="arow2"><input class="fld" id="g-amt" type="number" min="0" inputmode="decimal" placeholder="0" style="flex:1">
+        <div class="seg cur" id="g-cur"><button type="button" class="segb on" data-gc="USD">$</button><button type="button" class="segb" data-gc="RUB">₽</button></div></div></div>
+    <button class="bt pri" style="width:100%;padding:14px" data-act="send-group">👥 Создать спор</button>
+  </div>`;
+  $('#ov').classList.add('on');
+}
+
+/* ---------- лента событий ---------- */
+function feedLine(e){const a=`<b>${esc(e.an||'?')}</b>`,o=e.on?`<b>${esc(e.on)}</b>`:'',txt=e.txt?`«${esc(e.txt)}»`:'';
+  switch(e.kind){
+    case 'propose':return{i:'🥊',h:`${a} бросил вызов ${o} ${txt}`};
+    case 'accept':return{i:'✅',h:`${a} принял спор ${txt}`};
+    case 'win':return{i:'🏆',h:`${a} обыграл ${o} в споре ${txt}`};
+    case 'cancel':return{i:'🚫',h:`${a} и ${o} отменили спор ${txt}`};
+    case 'group':return{i:'👥',h:`${a} создал групповой спор ${txt}`};
+    default:return{i:'•',h:`${a} ${txt}`};
+  }}
+function feedView(){
+  if(!FEED.length)return `<div class="empty">Пока тихо. Как пойдёт движ — всё появится здесь 🔥</div>`;
+  return `<div class="sl">Что происходит</div>`+FEED.map(e=>{const L=feedLine(e);
+    return `<div class="fe"><div class="fi">${L.i}</div><div class="ft"><div class="fh">${L.h}</div><div class="fa">${ago(e.ts)} назад</div></div></div>`}).join('');
+}
+
 function betsView(){
   const by=st=>BETS.filter(b=>st(b));
   const one=b=>b.kind!=='daily';
@@ -380,18 +538,21 @@ function betsView(){
   const conflict=by(b=>one(b)&&b.status==='conflict'&&b.mine!=='judge');
   const done=by(b=>b.status==='resolved'&&b.mine!=='judge');
   const judging=by(b=>b.mine==='judge'&&(b.status==='active'||b.status==='conflict'));
+  const myGroups=(GROUPS||[]).filter(g=>g.mine==='in'||g.mine==='invited');
+  const top=`<button class="invite" data-act="group-new" style="margin-bottom:14px">👥 Создать групповой спор</button>`;
   let h='';
   if(judging.length)h+=sec('⚖️ Ты судишь',judging.map(judgeCard).join(''));
   if(inbox.length)h+=sec('Тебе бросили вызов',inbox.map(card).join(''));
   if(toConfirm.length)h+=sec('Подтверди исход',toConfirm.map(card).join(''));
   if(conflict.length)h+=sec('⚠️ Спорный результат',conflict.map(card).join(''));
+  if(myGroups.length)h+=sec('👥 Групповые споры',myGroups.map(groupCard).join(''));
   if(dailyOn.length)h+=sec('📅 Ежедневные споры',dailyOn.map(dailyCard).join(''));
   if(active.length)h+=sec('Активные споры',active.map(card).join(''));
   if(waiting.length)h+=sec('Ждут соперника',waiting.map(card).join(''));
   if(sent.length)h+=sec('Отправленные',sent.map(card).join(''));
   if(done.length)h+=sec('История',done.slice(0,30).map(card).join(''));
-  if(!h)h=`<div class="empty">Пока ничего. Открой «Люди» и вызови кого-нибудь на спор 🥊</div>`;
-  return h;
+  if(!h)h=`<div class="empty">Пока ничего. Создай групповой спор выше или открой «Люди» и вызови кого-нибудь 🥊</div>`;
+  return top+h;
 }
 const claimedByMe=b=>b.mine==='a'?b.ac:b.bc;
 const claimedByOpp=b=>b.mine==='a'?b.bc:b.ac;
@@ -517,13 +678,20 @@ function openChallenge(to,nick,pf){pf=pf||{};
         <button type="button" class="segb ${cur==='RUB'?'on':''}" data-c="RUB">₽</button></div></div>
     <div class="hint" id="c-amthint">${isD?'Сумма за каждый пропущенный день — уходит сопернику':'Сумма, которую проигравший отдаёт победителю'}</div>
     <div id="c-extra" style="${isD?'display:none':''}">
-      <div class="sub">Срок подвести итог</div>
-      <select class="fld" id="c-dl"><option value="0">Без срока</option><option value="1">1 день</option><option value="3">3 дня</option><option value="7">неделя</option><option value="14">2 недели</option></select>
+      <div class="sub">Срок подвести итог <span style="color:var(--dim);font-weight:600">(необязательно, любая дата)</span></div>
+      <div class="dl-chips" id="c-dlchips">
+        <button type="button" class="dlc on" data-dld="0">Без срока</button>
+        <button type="button" class="dlc" data-dld="1">1 день</button>
+        <button type="button" class="dlc" data-dld="3">3 дня</button>
+        <button type="button" class="dlc" data-dld="7">Неделя</button>
+        <button type="button" class="dlc" data-dld="30">Месяц</button></div>
+      <input class="fld" id="c-dl" type="date" min="${new Date().toISOString().slice(0,10)}" value="">
       <div class="sub">Судья (необязательно — исход решит он один)</div>
       <select class="fld" id="c-judge"><option value="">Без судьи — решаем вдвоём</option>${judges}</select></div>
     <button class="bt pri" style="width:100%;padding:14px" data-act="send-challenge" data-id="${to}">${isD?'📅 Отправить ежедневный спор':'🥊 Бросить вызов'}</button>
   </div>`;
   $('#ov').classList.add('on');setTimeout(()=>{const t=$('#c-terms');t&&t.focus()},100);
+  const dli=$('#c-dl');if(dli)dli.addEventListener('change',()=>{document.querySelectorAll('#c-dlchips .dlc').forEach(x=>x.classList.remove('on'))});
 }
 function openProfile(){const me=ME||{nick:'',w:0,l:0};
   $('#ov').innerHTML=`<div class="sheet">
@@ -669,16 +837,40 @@ document.addEventListener('click',e=>{
     const sb=$('[data-act="send-challenge"]');if(sb)sb.textContent=d?'📅 Отправить ежедневный спор':'🥊 Бросить вызов';return}
   // переключатель валюты
   const cb=e.target.closest('[data-c]');if(cb){hp();document.querySelectorAll('#c-cur .segb').forEach(x=>x.classList.toggle('on',x===cb));return}
+  // быстрый выбор срока
+  const dld=e.target.closest('[data-dld]');if(dld){hp();const n=parseInt(dld.dataset.dld,10)||0;const inp=$('#c-dl');
+    if(inp){if(n===0){inp.value=''}else{const d=new Date();d.setDate(d.getDate()+n);inp.value=d.toISOString().slice(0,10)}}
+    document.querySelectorAll('#c-dlchips .dlc').forEach(x=>x.classList.toggle('on',x===dld));return}
   // выбор дня в ежедневном споре
   const dc=e.target.closest('[data-dc]');if(dc){DSEL[dc.dataset.id]=dc.dataset.dc;hp();render();return}
   // отметка дня
   const mk=e.target.closest('[data-mk]');if(mk){hp();act('mark',{id:mk.dataset.id,day:mk.dataset.day,v:mk.dataset.mk});return}
+  // групповые: действия, выбор дня, отметка
+  const gact=e.target.closest('[data-gact]');if(gact){hp();const gid=gact.dataset.id,ga=gact.dataset.gact;
+    if(ga==='accept')return act('group_accept',{id:gid},'✅ Ты в игре!');
+    if(ga==='decline')return act('group_decline',{id:gid});
+    if(ga==='close'){if(confirm('Завершить групповой спор и посчитать итоги? Отменить нельзя.'))act('group_close',{id:gid},'🏁 Спор завершён');return}
+    return}
+  const gdc=e.target.closest('[data-gdc]');if(gdc){DSEL['g'+gdc.dataset.id]=gdc.dataset.gdc;hp();render();return}
+  const gmk=e.target.closest('[data-gmk]');if(gmk){hp();act('group_mark',{id:gmk.dataset.id,day:gmk.dataset.day,v:gmk.dataset.gmk});return}
+  // выбор модели расчёта
+  const po=e.target.closest('[data-po]');if(po){hp();document.querySelectorAll('#g-payout .payb').forEach(x=>x.classList.toggle('on',x===po));
+    const gm=$('#g-money');if(gm)gm.style.display=po.dataset.po==='none'?'none':'';return}
+  const gcur=e.target.closest('[data-gc]');if(gcur){hp();document.querySelectorAll('#g-cur .segb').forEach(x=>x.classList.toggle('on',x===gcur));return}
   const a=e.target.closest('[data-act]');if(!a)return;const act0=a.dataset.act,id=a.dataset.id;hp();
   if(act0==='admin'){openAdmin();return}
   if(act0==='profile'){openProfile();return}
   if(act0==='my-ava'){pickMyAvatar();return}
   if(act0==='my-ava-clear'){saveMyAva('');return}
   if(act0==='challenge'){openChallenge(id,a.dataset.nick);return}
+  if(act0==='group-new'){openGroupCreate();return}
+  if(act0==='send-group'){const title=$('#g-title').value.trim();if(!title){toast('Впиши, о чём спор');return}
+    const members=[...document.querySelectorAll('.gmembs input:checked')].map(x=>x.value);
+    if(!members.length){toast('Выбери хотя бы одного участника');return}
+    const po=($('#g-payout .payb.on')||{}).dataset?.po||'split';
+    const cur=($('#g-cur .segb.on')||{}).dataset?.gc||'USD';
+    const amount=po==='none'?0:Math.max(0,parseFloat($('#g-amt').value)||0);
+    closeOv();act('group_create',{title,members,payout:po,cur,amount},'👥 Групповой спор создан!');return}
   if(act0==='rematch'){const b=BETS.find(x=>x.id==id);if(!b)return;const oid=b.mine==='a'?b.b:b.a;closeOv();openChallenge(oid,oppOf(b).name,{terms:b.terms,amt:Number(b.amt)>0?b.amt:'',cur:b.cur,kind:b.kind});return}
   if(act0==='invite'){const link='https://t.me/'+ONLINE.bot;
     try{if(TG&&TG.openTelegramLink){TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Залетай в ВОЗДУХ — рубимся в споры 🥊'));return}}catch(e){}
@@ -688,7 +880,9 @@ document.addEventListener('click',e=>{
     const cn=$('#c-cur .segb.on');const cur=cn?cn.dataset.c:'USD';
     const amount=Math.max(0,parseFloat($('#c-amt').value)||0);
     let deadline='',judge='';
-    if(kind!=='daily'){const dd=parseInt(($('#c-dl')||{}).value,10)||0;deadline=dd>0?Math.floor(Date.now()/1000)+dd*86400:'';judge=($('#c-judge')||{}).value||''}
+    if(kind!=='daily'){const dv=(($('#c-dl')||{}).value||'').trim();
+      if(dv){const ms=new Date(dv+'T23:59:59').getTime();if(ms>Date.now())deadline=Math.floor(ms/1000)}
+      judge=($('#c-judge')||{}).value||''}
     closeOv();act('propose',{to:id,terms,kind,amount,cur,deadline,judge},kind==='daily'?'📅 Ежедневный спор отправлен!':'🥊 Вызов отправлен!');return}
   if(act0==='save-nick'){const nick=$('#p-nick').value.trim();if(!nick){toast('Впиши имя');return}closeOv();act('setnick',{nick},'✅ Сохранено');return}
   if(act0==='accept')return act('accept',{id},'Спор принят!');
@@ -705,6 +899,7 @@ document.addEventListener('click',e=>{
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor('#0a0c10');TG.setBackgroundColor&&TG.setBackgroundColor('#0a0c10')}catch(e){}}
 render();
 if(authed())load();
+loadRate();
 // лёгкий автопулл, чтобы видеть новые споры
 setInterval(()=>{if(authed()&&UI.ready&&!UI.busy&&!$('#ov').classList.contains('on')&&document.visibilityState==='visible')req('load').then(apply).then(render).catch(()=>{})},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&authed()&&UI.ready&&!UI.busy)req('load').then(apply).then(render).catch(()=>{})});
