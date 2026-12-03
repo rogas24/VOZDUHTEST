@@ -353,6 +353,23 @@ input.fld[type=date]{color-scheme:dark;cursor:pointer}
 .m-big{animation:pop .4s cubic-bezier(.2,1.2,.3,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 
+/* кнопка «мне вернули долг» + статус оплаты */
+.m-edit{margin-top:12px;width:100%;padding:11px;position:relative;z-index:2}
+.d-note.paid{color:var(--win);font-weight:800}
+
+/* ---- переливание при входе (только в первые секунды, класс body.boot) ---- */
+.sheen{position:absolute;top:-60%;left:-65%;width:42%;height:220%;transform:rotate(18deg);pointer-events:none;opacity:0;z-index:0;
+  background:linear-gradient(100deg,transparent,color-mix(in srgb,#fff 26%,transparent),transparent)}
+body.boot .sheen{animation:sheen 2.1s cubic-bezier(.35,.15,.2,1) .15s both}
+@keyframes sheen{0%{left:-65%;opacity:0}10%{opacity:1}100%{left:175%;opacity:0}}
+/* переливание крупных цифр (баланс и счёт) */
+body.boot .m-big,body.boot .hero .big{
+  background:linear-gradient(90deg,currentColor 0%,color-mix(in srgb,currentColor 45%,#fff) 50%,currentColor 100%);
+  background-size:230% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:currentColor;
+  animation:pop .4s cubic-bezier(.2,1.2,.3,1) both,flow 1.25s ease-in-out .25s 2 both}
+@keyframes flow{0%{background-position:175% 0}100%{background-position:-75% 0}}
+@media(prefers-reduced-motion:reduce){.sheen{display:none}body.boot .m-big,body.boot .hero .big{animation:none;-webkit-text-fill-color:currentColor}}
+
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:90;background:var(--panel2);
   border:1px solid var(--line2);border-radius:14px;padding:12px 18px;font-weight:700;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -383,7 +400,9 @@ async function req(action,body){
   if(!r.ok){const m=(j&&(j.message||j.error))||('HTTP '+r.status);throw new Error(m)}
   return j;
 }
-function apply(j){if(!j)return;ME=j.me||ME;PEOPLE=j.people||[];BETS=j.bets||[];GROUPS=j.groups||[];FEED=j.feed||[];UI.ready=true;UI.err=''}
+let _booted=false;
+function bootShimmer(){if(_booted)return;_booted=true;try{document.body.classList.add('boot');setTimeout(()=>document.body.classList.remove('boot'),2600)}catch(e){}}
+function apply(j){if(!j)return;ME=j.me||ME;PEOPLE=j.people||[];BETS=j.bets||[];GROUPS=j.groups||[];FEED=j.feed||[];UI.ready=true;UI.err='';if(ME)bootShimmer()}
 
 async function load(){try{apply(await req('load'));}catch(e){UI.err=e.message}render()}
 async function act(action,body,okMsg){if(UI.busy)return;UI.busy=true;render();
@@ -423,7 +442,7 @@ function hero(){
   const rank=[...PEOPLE,{id:me.id,w:me.w,l:me.l}].sort((a,b)=>(b.w-b.l)-(a.w-a.l)).findIndex(p=>p.id===me.id)+1;
   const circ=2*Math.PI*26;const off=circ*(1-rate/100);
   const ring=tot?`<div class="ring"><svg viewBox="0 0 60 60"><circle class="rt" cx="30" cy="30" r="26"/><circle class="rp" cx="30" cy="30" r="26" style="stroke-dasharray:${circ.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"/></svg><div class="ring-v"><b>${rate}%</b><span>побед</span></div></div>`:'';
-  return `<div class="hero"><div class="hero-l"><div class="lab">Мой счёт</div>
+  return `<div class="hero"><i class="sheen"></i><div class="hero-l"><div class="lab">Мой счёт</div>
     <div class="big"><span class="w">${me.w||0}</span><span class="sep">:</span><span class="l">${me.l||0}</span></div>
     <div class="sub">${tot?`${tot} ${plural(tot,'спор','спора','споров')}${PEOPLE.length?` · #${rank} в топе`:''}`:'Споров ещё не было — вызови кого-нибудь'}</div></div>
     ${ring}</div>`;
@@ -456,20 +475,22 @@ async function loadRate(){
 function rubToUsd(rub){return (Number(rub)||0)/(RATE||79.4)}
 function usdOf(m){return (Number(m&&m.USD)||0)+rubToUsd(m&&m.RUB)}
 function r2(x){return Math.round(x*100)/100}
-// текущий баланс в $: по спорам (money) + ручные расчёты (settled); рубли по курсу
-function balanceBar(){const m=(ME&&ME.money)||{},s=(ME&&ME.settled)||{};
-  const out={USD:(Number(m.USD)||0)+(Number(s.USD)||0),RUB:(Number(m.RUB)||0)+(Number(s.RUB)||0)};
-  const grossUsd=r2(usdOf(m)),outUsd=r2(usdOf(out)),setUsd=r2(usdOf(s));
-  if(!grossUsd && !outUsd && !setUsd)return '';
+// текущий баланс в $: нетто по спорам (money) − погашенные (paid) + ручные расчёты (settled); рубли по курсу
+function balanceBar(){const m=(ME&&ME.money)||{},s=(ME&&ME.settled)||{},pd=(ME&&ME.paid)||{};
+  const out={USD:(Number(m.USD)||0)+(Number(s.USD)||0)-(Number(pd.USD)||0),RUB:(Number(m.RUB)||0)+(Number(s.RUB)||0)-(Number(pd.RUB)||0)};
+  const grossUsd=r2(usdOf(m)),outUsd=r2(usdOf(out));
+  if(!grossUsd && !outUsd)return '';
   const cls=outUsd>0?'up':outUsd<0?'dn':'ze';
+  // разбивку по валютам показываем ТОЛЬКО когда есть и $, и ₽ — иначе это дубль большого числа
+  const mixed=Number(out.USD)&&Number(out.RUB);
   const parts=[];
-  ['USD','RUB'].forEach(c=>{const v=Number(out[c])||0;if(v)parts.push(`<span class="${v>0?'mu':'md'}">${moneySigned(v,c)}</span>`)});
-  if(out.RUB)parts.push(`<span class="dimv">≈ ${moneySigned(r2(rubToUsd(out.RUB)+ (Number(out.USD)||0)),'USD')} всего</span>`);
-  return `<div class="money ${cls}">
+  if(mixed)['USD','RUB'].forEach(c=>{const v=Number(out[c])||0;if(v)parts.push(`<span class="${v>0?'mu':'md'}">${moneySigned(v,c)}</span>`)});
+  return `<div class="money ${cls}"><i class="sheen"></i>
     <div class="m-lab">Текущий баланс</div>
     <div class="m-big" data-amt="${outUsd}">${moneySigned(outUsd,'USD')}</div>
     ${parts.length?`<div class="m-sub">${parts.join('<span class="dimv">·</span>')}</div>`:''}
-    <div class="m-rate">Всего выиграно по спорам: <b style="color:var(--text)">${moneySigned(grossUsd,'USD')}</b>${setUsd?` · рассчитано вручную: ${moneySigned(setUsd,'USD')}`:''}${out.RUB?` · курс ${Math.round(RATE*10)/10} ₽/$`:''}</div>
+    <div class="m-rate">Всего выиграно по спорам: <b style="color:var(--text)">${moneySigned(grossUsd,'USD')}</b>${out.RUB?` · курс ${Math.round(RATE*10)/10} ₽/$`:''}</div>
+    ${outUsd>0?`<button class="bt gh m-edit" data-act="debt-returned">Мне вернули долг</button>`:''}
   </div>`;}
 
 /* ---------- ежедневные споры ---------- */
@@ -622,7 +643,13 @@ function oppOf(b){const mineA=b.mine==='a';return{name:mineA?b.nb:b.na,ava:mineA
 function card(b){
   const o=oppOf(b);
   let cls='p',badge='',acts='',note='';
-  if(b.status==='resolved'){const iWon=(b.winner===ME.id);cls=iWon?'w':'l';badge=`<span class="d-badge">${iWon?'Победа':'Поражение'}</span>`;acts=`<button class="bt gh" data-act="rematch" data-id="${b.id}">Реванш</button>`}
+  if(b.status==='resolved'){const iWon=(b.winner===ME.id);cls=iWon?'w':'l';badge=`<span class="d-badge">${iWon?'Победа':'Поражение'}</span>`;acts=`<button class="bt gh" data-act="rematch" data-id="${b.id}">Реванш</button>`;
+    // денежный спор — погашение долга
+    if(Number(b.amt)>0){
+      if(b.paid){note=`<div class="d-note paid">✓ Долг закрыт — ${money(Number(b.amt),b.cur)} учтены в балансе</div>`}
+      else if(iWon){acts=`<button class="bt win" data-act="mark-paid" data-id="${b.id}">Оплачен</button>`+acts;note=`<div class="d-note">Тебе должны ${money(Number(b.amt),b.cur)}. Как вернут — жми «Оплачен».</div>`}
+      else{note=`<div class="d-note">Долг ${money(Number(b.amt),b.cur)} — ждём, пока ${esc(o.name)} подтвердит оплату</div>`}
+    }}
   else if(b.status==='conflict'){cls='c';badge='<span class="d-badge">Спорно</span>'}
   else if(b.status==='proposed'&&b.mine==='b'){badge=`<span class="d-badge">${b.kind==='daily'?'Ежедневный вызов':'Вызов'}</span>`}
   else badge='<span class="d-badge">Активно</span>';
@@ -690,7 +717,7 @@ function peopleView(){
 }
 
 const TOPMODES=[['w','','Победы'],['money','','Деньги'],['rate','','% побед'],['streak','','Серия']];
-function balUsd(p){return r2(usdOf(p&&p.money)+usdOf(p&&p.settled))}
+function balUsd(p){return r2(usdOf(p&&p.money)+usdOf(p&&p.settled)-usdOf(p&&p.paid))}
 function topView(){
   const me=ME||{id:'',nick:'',w:0,l:0,ava:''};
   const meRow={id:me.id,nick:me.nick||'ты',w:me.w||0,l:me.l||0,ava:me.ava,streak:me.streak||0,money:me.money,settled:me.settled,isMe:true};
@@ -801,6 +828,17 @@ function pickMyAvatar(){
   inp.click();
 }
 async function saveMyAva(data){try{apply(await req('setnick',{ava:data}));toast(data?'Аватар обновлён':'Аватар убран');openProfile();}catch(e){toast(''+e.message)}}
+function openDebtReturn(){
+  $('#ov').innerHTML=`<div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>Мне вернули долг</h3><button class="x" data-close>×</button></div>
+    <div class="hint" style="margin-bottom:12px">Сумма спишется с твоего «текущего баланса» (ты в плюсе — значит тебе должны).</div>
+    <div class="arow2" style="margin-bottom:14px">
+      <input class="fld" id="dr-amt" type="number" min="0" inputmode="decimal" placeholder="сколько вернули" style="flex:1">
+      <div class="seg cur" id="dr-cur"><button type="button" class="segb on" data-drc="USD">$</button><button type="button" class="segb" data-drc="RUB">₽</button></div></div>
+    <button class="bt pri" style="width:100%;padding:14px" data-act="debt-return-send">Записать возврат</button>
+  </div>`;
+  $('#ov').classList.add('on');setTimeout(()=>{const t=$('#dr-amt');t&&t.focus()},100);
+}
 function closeOv(){const ov=$('#ov');ov.classList.remove('on');ov.innerHTML='';ov.style.top=ov.style.height=ov.style.bottom=''}
 // держим шторку над клавиатурой на телефоне: подгоняем оверлей под видимую область
 function fitOverlay(){const ov=$('#ov');if(!ov||!ov.classList.contains('on'))return;const vv=window.visualViewport;
@@ -880,8 +918,8 @@ function openAdminPlayer(id){
       </div></div></div>`;
 }
 function admBalance(p){
-  const m=p.money||{},s=p.settled||{};
-  const out={USD:(Number(m.USD)||0)+(Number(s.USD)||0),RUB:(Number(m.RUB)||0)+(Number(s.RUB)||0)};
+  const m=p.money||{},s=p.settled||{},pd=p.paid||{};
+  const out={USD:(Number(m.USD)||0)+(Number(s.USD)||0)-(Number(pd.USD)||0),RUB:(Number(m.RUB)||0)+(Number(s.RUB)||0)-(Number(pd.RUB)||0)};
   const row=c=>{const g=Number(m[c])||0,st=Number(s[c])||0,o=Number(out[c])||0;
     if(!g&&!st&&!o)return '';
     return `<div class="abal-r"><span class="abal-c">${c==='RUB'?'₽ Рубли':'$ Доллары'}</span>
@@ -965,6 +1003,8 @@ document.addEventListener('click',e=>{
     const sb=$('[data-act="send-challenge"]');if(sb)sb.textContent=d?'Отправить ежедневный спор':'Бросить вызов';return}
   // переключатель валюты
   const cb=e.target.closest('[data-c]');if(cb){hp();document.querySelectorAll('#c-cur .segb').forEach(x=>x.classList.toggle('on',x===cb));return}
+  // переключатель валюты в «мне вернули долг»
+  const drc=e.target.closest('[data-drc]');if(drc){hp();document.querySelectorAll('#dr-cur .segb').forEach(x=>x.classList.toggle('on',x===drc));return}
   // быстрый выбор срока
   const dld=e.target.closest('[data-dld]');if(dld){hp();const n=parseInt(dld.dataset.dld,10)||0;const inp=$('#c-dl');
     if(inp){if(n===0){inp.value=''}else{const d=new Date();d.setDate(d.getDate()+n);inp.value=d.toISOString().slice(0,10)}}
@@ -1013,6 +1053,10 @@ document.addEventListener('click',e=>{
       judge=($('#c-judge')||{}).value||''}
     closeOv();act('propose',{to:id,terms,kind,amount,cur,deadline,judge},kind==='daily'?'Ежедневный спор отправлен!':'Вызов отправлен!');return}
   if(act0==='save-nick'){const nick=$('#p-nick').value.trim();if(!nick){toast('Впиши имя');return}closeOv();act('setnick',{nick},'Сохранено');return}
+  if(act0==='mark-paid')return act('mark_paid',{id,paid:true},'Оплата подтверждена — баланс обновлён');
+  if(act0==='debt-returned'){openDebtReturn();return}
+  if(act0==='debt-return-send'){const amt=Math.abs(parseFloat($('#dr-amt').value)||0);if(!amt){toast('Впиши сумму');return}
+    const cur=(($('#dr-cur .segb.on')||{}).dataset||{}).drc||'USD';closeOv();act('debt_returned',{amt,cur},'Баланс обновлён');return}
   if(act0==='accept')return act('accept',{id},'Спор принят!');
   if(act0==='decline')return act('decline',{id});
   if(act0==='cancel')return act('cancel',{id});
