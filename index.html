@@ -718,16 +718,17 @@ function peopleView(){
 
 const TOPMODES=[['w','','Победы'],['money','','Деньги'],['rate','','% побед'],['streak','','Серия']];
 function balUsd(p){return r2(usdOf(p&&p.money)+usdOf(p&&p.settled)-usdOf(p&&p.paid))}
+function netUsd(p){return r2(usdOf(p&&p.money))} // всего заработано(+)/потеряно(−) на спорах
 function topView(){
   const me=ME||{id:'',nick:'',w:0,l:0,ava:''};
-  const meRow={id:me.id,nick:me.nick||'ты',w:me.w||0,l:me.l||0,ava:me.ava,streak:me.streak||0,money:me.money,settled:me.settled,isMe:true};
+  const meRow={id:me.id,nick:me.nick||'ты',w:me.w||0,l:me.l||0,ava:me.ava,streak:me.streak||0,money:me.money,settled:me.settled,paid:me.paid,isMe:true};
   const all=[...PEOPLE.map(p=>({...p})),meRow];
-  const anyMoney=all.some(p=>balUsd(p)!==0);
+  const anyMoney=all.some(p=>balUsd(p)!==0||netUsd(p)!==0);
   const anyGame=all.some(p=>(p.w||0)+(p.l||0)>0);
   if(all.length<=1&&!anyGame&&!anyMoney)return seg()+`<div class="empty">Топ появится, когда пойдут споры<br>Позови друзей в @${ONLINE.bot} и бросьте вызов.</div>`;
   let by=UI.topBy||'w';if(by==='money'&&!anyMoney)by='w';
   const key=p=>{const tot=(p.w||0)+(p.l||0);
-    if(by==='money')return balUsd(p);
+    if(by==='money')return netUsd(p);
     if(by==='rate')return tot?((p.w||0)/tot):-1;
     if(by==='streak')return p.streak||0;
     return (p.w||0)-(p.l||0);};
@@ -736,12 +737,12 @@ function topView(){
     .map(x=>x.p);
   const medal=i=>`<span class="rn ${i<3?'m'+(i+1):''}">${i+1}</span>`;
   const score=p=>{const tot=(p.w||0)+(p.l||0);
-    if(by==='money'){const v=balUsd(p);return `<div class="score ${v>0?'mup':v<0?'mdn':'mze'}">${v?moneySigned(v,'USD'):'—'}</div>`;}
+    if(by==='money'){const v=netUsd(p);return `<div class="score ${v>0?'mup':v<0?'mdn':'mze'}">${v?moneySigned(v,'USD'):'—'}</div>`;}
     if(by==='rate'){return `<div class="score">${tot?Math.round(p.w/tot*100)+'%':'—'}</div>`;}
     if(by==='streak'){return `<div class="score">${p.streak?'серия '+p.streak:'—'}</div>`;}
     return `<div class="score">${(p.w-p.l)>0?'+':''}${p.w-p.l}</div>`;};
   const sub=p=>{const tot=(p.w||0)+(p.l||0),rate=tot?Math.round(p.w/tot*100):0;
-    if(by==='money'){const g=r2(usdOf(p.money));return `всего выиграно ${moneySigned(g,'USD')}`;}
+    if(by==='money'){const out=balUsd(p);return `${p.w||0}:${p.l||0}${out?` · на балансе ${moneySigned(out,'USD')}`:' · всё закрыто'}`;}
     return `<span class="w">${p.w||0}</span> : <span class="l">${p.l||0}</span>${tot?` · ${rate}%`:''}`;};
   return seg()+sorted.map((p,i)=>`<div class="tr ${p.isMe?'meRow':''}" style="animation-delay:${Math.min(i,12)*25}ms">
       <div class="pos">${medal(i)}</div>${ava(p.ava,p.nick)}
