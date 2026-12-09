@@ -121,7 +121,15 @@ h1,h2,h3{margin:0}
 .bt.loss{background:color-mix(in srgb,var(--loss) 16%,var(--panel2));border-color:color-mix(in srgb,var(--loss) 40%,transparent);color:var(--loss)}
 .bt.gh{background:transparent}
 .bt:active{transform:scale(.97)}
-.d-note{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+.d-note{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.45;display:block}
+.d-foot{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.d-grid .bt{min-width:0}
+.d-act .bt{flex:1 1 130px;min-width:0}
+.bt{min-height:44px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.edit-box{background:color-mix(in srgb,var(--acc) 8%,var(--panel2));border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.edit-box b{color:var(--text)}
+@media (max-width:360px){.d{padding:14px 12px 14px 16px}.bt{font-size:13px;padding:10px 8px}.d-grid,.d-foot{gap:7px}}
 
 /* people */
 .pp{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:10px;animation:rise .35s both;box-shadow:var(--sh-sm)}
@@ -542,7 +550,7 @@ function dailyCard(b){
     <div class="dopp">${esc(oppName)}: ${oppSel==='y'?'<b style="color:var(--win)">✓ выполнил</b>':oppSel==='n'?'<b style="color:var(--loss)">✕ пропустил</b>':'<span style="color:var(--dim)">не отметил</span>'}</div>
     <div class="dsum"><div>Твои пропуски<b>${myMiss}</b></div><div>Пропуски ${esc(oppName)}<b>${oppMiss}</b></div></div>
     <div class="dres">${res}</div>
-    ${live?`<div class="d-act" style="margin-top:10px">${cancelBtns(b)}</div>${cancelNote(b)}`:''}
+    ${live?(()=>{const ep=editParts(b);return foot(cancelNote(b),'',cancelBtns(b)+ep.btn,ep.pend)})():''}
   </div>`;
 }
 
@@ -559,7 +567,7 @@ function groupCard(g){
     return `<div class="d daily p"><div class="d-top"><div class="d-vs"><span class="nm">${esc(g.title)}</span></div><span class="d-badge" style="--c:var(--acc)">Групповой вызов</span></div>
       <div class="d-stake">${payoutText(g)}</div>
       <div class="d-note">Тебя зовут в групповой ежедневный спор. Участники: ${members.map(m=>esc(m.name)).join(', ')}</div>
-      <div class="d-act"><button class="bt pri" data-gact="accept" data-id="${g.id}">Участвовать</button><button class="bt gh" data-gact="decline" data-id="${g.id}">Отклонить</button></div></div>`;
+      <div class="d-foot"><div class="d-grid"><button class="bt pri" data-gact="accept" data-id="${g.id}">Участвовать</button><button class="bt gh" data-gact="decline" data-id="${g.id}">Отклонить</button></div></div></div>`;
   }
   const days=dayList({ts:g.ts});const sel=DSEL['g'+g.id]||isoOf(days[days.length-1]);const selMs=Date.parse(sel+'T00:00:00Z');
   const WD=['вс','пн','вт','ср','чт','пт','сб'];const mv=(pid,ms)=>marks[pid+'_'+keyOf(ms)]||'';
@@ -582,7 +590,19 @@ function groupCard(g){
       <button class="mk n ${mySel==='n'?'on':''}" data-gmk="n" data-id="${g.id}" data-day="${sel}">✕ Пропустил</button></div>`:''}
     <div class="glead-t">Рейтинг пропусков</div>
     <div class="glead">${lead}</div>
-    ${isOwner&&!closed?`<div class="d-act" style="margin-top:10px"><button class="bt gh" data-gact="close" data-id="${g.id}">Завершить и посчитать</button></div>`:''}
+    ${(()=>{if(closed||g.mine!=='in')return '';
+      let sec='',pend='';
+      if(g.edit){const e=g.edit;const acc=(e.acc||[]).map(String);const nm=(members.find(m=>m.pid===String(e.by))||{}).name||'Участник';
+        const st=g.payout==='none'?'без денег':(Number(e.amt)>0?('ставка '+money(Number(e.amt),e.cur)):'без ставки');
+        const agreed=inMembers.filter(m=>acc.includes(m.pid)).length;
+        const mineBy=String(e.by)===myPid,iAcc=acc.includes(myPid);
+        pend=`<div class="edit-box">✏️ ${mineBy?'Ты предлагаешь':esc(nm)+' предлагает'} изменить:<br><b>«${esc(e.title)}»</b><br>${st} · согласны ${agreed} из ${inCount}</div>`+
+          (mineBy?`<div class="d-act"><button class="bt gh" data-gact="edit-reject" data-id="${g.id}">Отменить изменение</button></div>`
+           :iAcc?`<div class="d-note">Ты согласился — ждём остальных</div>`
+           :`<div class="d-grid"><button class="bt pri" data-gact="edit-accept" data-id="${g.id}">Принять</button><button class="bt gh" data-gact="edit-reject" data-id="${g.id}">Отклонить</button></div>`);
+      } else sec=`<button class="bt gh" data-gact="edit-open" data-id="${g.id}">Изменить спор</button>`;
+      if(isOwner)sec+=`<button class="bt gh" data-gact="close" data-id="${g.id}">Завершить и посчитать</button>`;
+      return foot('','',sec,pend);})()}
   </div>`;
 }
 function openGroupCreate(){
@@ -660,36 +680,28 @@ function card(b){
   else if(b.status==='proposed'&&b.mine==='b'){badge=`<span class="d-badge">${b.kind==='daily'?'Ежедневный вызов':'Вызов'}</span>`}
   else badge='<span class="d-badge">Активно</span>';
 
-  if(b.status==='proposed'&&b.mine==='b')
-    acts=`<button class="bt pri" data-act="accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="decline" data-id="${b.id}">Отклонить</button>`;
-  else if(b.status==='proposed'&&b.mine==='a'){note='<div class="d-note">Ждём ответа соперника</div>';acts=cancelBtns(b)}
-  else if(b.status==='active'&&!claimedByMe(b)&&!claimedByOpp(b)){note=cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
-  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">Соперник отметил исход: <b style="color:var(--text)">${esc(oppClaimText(b))}</b>. Согласен?</div>`+cancelNote(b);acts=confirmBtns(b)+cancelBtns(b)}
-  else if(b.status==='active'&&claimedByMe(b)){note='<div class="d-note">Ты отметил исход — ждём подтверждения</div>'+cancelNote(b);acts=cancelBtns(b)}
-  else if(b.status==='conflict'){note='<div class="d-note">Вы указали разных победителей. Переголосуйте честно:</div>'+cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
+  let prim='',sec='';
+  if(b.status==='resolved')prim=acts;
+  else if(b.status==='proposed'&&b.mine==='b')
+    prim=`<button class="bt pri" data-act="accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="decline" data-id="${b.id}">Отклонить</button>`;
+  else if(b.status==='proposed'&&b.mine==='a'){note='<div class="d-note">Ждём ответа соперника</div>';sec=cancelBtns(b)}
+  else if(b.status==='active'&&!claimedByMe(b)&&!claimedByOpp(b)){note=cancelNote(b);prim=resultBtns(b);sec=cancelBtns(b)}
+  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">Соперник отметил исход: <b style="color:var(--text)">${esc(oppClaimText(b))}</b>. Согласен?</div>`+cancelNote(b);prim=confirmBtns(b);sec=cancelBtns(b)}
+  else if(b.status==='active'&&claimedByMe(b)){note='<div class="d-note">Ты отметил исход — ждём подтверждения</div>'+cancelNote(b);sec=cancelBtns(b)}
+  else if(b.status==='conflict'){note='<div class="d-note">Вы указали разный исход. Переголосуйте честно:</div>'+cancelNote(b);prim=resultBtns(b);sec=cancelBtns(b)}
 
   const live=b.status==='proposed'||b.status==='active'||b.status==='conflict';
   let tmr='';
   if(live&&b.ts){const over=b.deadline&&Date.now()/1000>b.deadline;
     const dl=b.deadline?(over?`просрочен`:`до итога ${left(b.deadline)}`):'';
     tmr=`<div class="d-time ${over?'over':''}">идёт ${ago(b.ts)}${dl?' · '+dl:''}</div>`;}
-  // изменение спора по согласию обоих
-  let editUi='';
-  if(b.mine!=='judge'&&(b.status==='proposed'||b.status==='active'||b.status==='conflict')){
-    if(b.edit){
-      if(b.edit.by===ME.id){editUi=`<div class="d-note">Ты предложил изменить спор — ждём согласия соперника</div><button class="bt gh" data-act="edit-cancel" data-id="${b.id}">Отменить изменение</button>`;}
-      else{const e=b.edit;const ed=e.deadline?('до '+new Date(e.deadline*1000).toLocaleDateString('ru-RU')):'без срока';
-        editUi=`<div class="d-note">Соперник предлагает изменить:<br>«${esc(e.terms)}»${Number(e.amt)>0?' · ставка '+money(Number(e.amt),e.cur):' · без ставки'} · ${ed}</div><button class="bt pri" data-act="edit-accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="edit-reject" data-id="${b.id}">Отклонить</button>`;}
-    } else if(!b.cr){editUi=`<button class="bt gh" data-act="edit-open" data-id="${b.id}">Изменить спор</button>`;}
-  }
+  const ep=editParts(b);
   return `<div class="d ${cls}">
     <div class="d-top"><div class="d-vs">${ava(o.ava,o.name)}<span class="nm">${esc(o.name)}</span></div>${badge}</div>
     <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
     ${stakeLine(b)}
     ${tmr}
-    ${note}
-    ${acts?`<div class="d-act">${acts}</div>`:''}
-    ${editUi?`<div class="d-act">${editUi}</div>`:''}
+    ${foot(note,prim,sec+ep.btn,ep.pend)}
   </div>`;
 }
 function stakeLine(b){
@@ -697,6 +709,23 @@ function stakeLine(b){
   if(amt>0)return `<div class="d-stake">Ставка: <b>${money(amt,b.cur)}</b>${b.kind==='daily'?' за пропуск':''}</div>`;
   if(b.stake)return `<div class="d-stake">Ставка: <b>${esc(b.stake)}</b></div>`;
   return '';
+}
+function editParts(b){
+  // изменение спора по согласию обоих (обычный и ежедневный)
+  if(b.mine==='judge'||!(b.status==='proposed'||b.status==='active'||b.status==='conflict'))return {btn:'',pend:''};
+  const daily=b.kind==='daily';
+  if(b.edit){const e=b.edit;
+    if(String(e.by)===String(ME.id))return {btn:'',pend:`<div class="edit-box">✏️ Ты предложил изменить спор — ждём согласия соперника</div><div class="d-act"><button class="bt gh" data-act="edit-cancel" data-id="${b.id}">Отменить изменение</button></div>`};
+    const st=Number(e.amt)>0?('ставка '+money(Number(e.amt),e.cur)+(daily?' за пропуск':'')):'без ставки';
+    const dl=daily?'':(' · '+(e.deadline?('до '+new Date(e.deadline*1000).toLocaleDateString('ru-RU')):'без срока'));
+    return {btn:'',pend:`<div class="edit-box">✏️ Соперник предлагает изменить:<br><b>«${esc(e.terms)}»</b><br>${st}${dl}</div><div class="d-grid"><button class="bt pri" data-act="edit-accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="edit-reject" data-id="${b.id}">Отклонить</button></div>`};}
+  if(b.cr&&b.status!=='proposed')return {btn:'',pend:''};
+  return {btn:`<button class="bt gh" data-act="edit-open" data-id="${b.id}">Изменить спор</button>`,pend:''};
+}
+function foot(note,prim,sec,pend){
+  const pc=(prim.match(/<button/g)||[]).length;
+  const body=(note||'')+(prim?`<div class="${pc>=2?'d-grid':'d-act'}">${prim}</div>`:'')+(sec?`<div class="d-act">${sec}</div>`:'')+(pend||'');
+  return body?`<div class="d-foot">${body}</div>`:'';
 }
 function resultBtns(b){return `<button class="bt win" data-act="result" data-id="${b.id}" data-side="me">Победил я</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="opp">Победил ${esc(oppOf(b).name)}</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bw">Оба выиграли</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bl">Оба проиграли</button>`}
 // соперник уже отметил победителя — второму не нужно выбирать заново, только подтвердить или оспорить
@@ -716,8 +745,8 @@ function judgeCard(b){
     <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
     ${stakeLine(b)}
     ${(b.ts&&live)?`<div class="d-time">идёт ${ago(b.ts)}</div>`:''}
-    <div class="d-note">Реши, кто прав — вердикт окончательный:</div>
-    <div class="d-act"><button class="bt win" data-act="result" data-id="${b.id}" data-side="ja">Победил ${esc(b.na)}</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="jb">Победил ${esc(b.nb)}</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bw">Оба выиграли</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bl">Оба проиграли</button></div>
+    <div class="d-foot"><div class="d-note">Реши, кто прав — вердикт окончательный:</div>
+    <div class="d-grid"><button class="bt win" data-act="result" data-id="${b.id}" data-side="ja">Победил ${esc(b.na)}</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="jb">Победил ${esc(b.nb)}</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bw">Оба выиграли</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bl">Оба проиграли</button></div></div>
   </div>`;
 }
 function oppClaimText(b){const oc=b.mine==='a'?b.bc:b.ac;
@@ -863,11 +892,28 @@ function openEdit(b){
       <div class="seg cur" id="c-cur">
         <button type="button" class="segb ${cur==='USD'?'on':''}" data-c="USD">$</button>
         <button type="button" class="segb ${cur==='RUB'?'on':''}" data-c="RUB">₽</button></div></div>
-    <div class="sub">Срок подвести итог <span style="color:var(--dim);font-weight:600">(необязательно)</span></div>
-    <input class="fld" id="c-dl" type="date" min="${new Date().toISOString().slice(0,10)}" value="${dlv}">
+    ${b.kind==='daily'?'<div class="hint" style="margin-bottom:12px">Ставка — за каждый пропущенный день.</div>':`<div class="sub">Срок подвести итог <span style="color:var(--dim);font-weight:600">(необязательно)</span></div>
+    <input class="fld" id="c-dl" type="date" min="${new Date().toISOString().slice(0,10)}" value="${dlv}">`}
     <button class="bt pri" style="width:100%;padding:14px" data-act="edit-send" data-id="${b.id}">Предложить изменение</button>
   </div>`;
   $('#ov').classList.add('on');setTimeout(()=>{const t=$('#c-terms');t&&t.focus()},100);
+}
+function openGroupEdit(g){
+  const cur=g.cur==='RUB'?'RUB':'USD';const noMoney=g.payout==='none';
+  $('#ov').innerHTML=`<div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3>Изменить спор</h3><button class="x" data-close>×</button></div>
+    <div class="hint" style="margin-bottom:12px">Изменения применятся, когда согласятся все участники.</div>
+    <div class="sub">Что отмечаем каждый день?</div>
+    <textarea class="fld" id="ge-title" maxlength="200">${esc(g.title||'')}</textarea>
+    ${noMoney?'':`<div class="sub">Ставка за пропуск</div>
+    <div class="arow2" style="margin-bottom:12px">
+      <input class="fld" id="ge-amt" type="number" min="0" inputmode="decimal" placeholder="0" style="flex:1" value="${Number(g.amt)>0?esc(g.amt):''}">
+      <div class="seg cur" id="ge-cur">
+        <button type="button" class="segb ${cur==='USD'?'on':''}" data-gec="USD">$</button>
+        <button type="button" class="segb ${cur==='RUB'?'on':''}" data-gec="RUB">₽</button></div></div>`}
+    <button class="bt pri" style="width:100%;padding:14px" data-gact="edit-send" data-id="${g.id}">Предложить изменение</button>
+  </div>`;
+  $('#ov').classList.add('on');setTimeout(()=>{const t=$('#ge-title');t&&t.focus()},100);
 }
 function openDebtReturn(){
   $('#ov').innerHTML=`<div class="sheet">
@@ -1058,6 +1104,13 @@ document.addEventListener('click',e=>{
   const gact=e.target.closest('[data-gact]');if(gact){hp();const gid=gact.dataset.id,ga=gact.dataset.gact;
     if(ga==='accept')return act('group_accept',{id:gid},'Ты в игре!');
     if(ga==='decline')return act('group_decline',{id:gid});
+    if(ga==='edit-open'){const g=(GROUPS||[]).find(x=>String(x.id)===String(gid));if(g)openGroupEdit(g);return}
+    if(ga==='edit-accept')return act('group_edit_accept',{id:gid},'Ты согласился');
+    if(ga==='edit-reject')return act('group_edit_reject',{id:gid},'Изменение отклонено');
+    if(ga==='edit-send'){const title=$('#ge-title').value.trim();if(!title){toast('Напиши, о чём спор');return}
+      const cn=$('#ge-cur .segb.on');const cur=cn?cn.dataset.gec:'USD';
+      const amount=Math.max(0,parseFloat(($('#ge-amt')||{}).value)||0);
+      closeOv();act('group_edit_propose',{id:gid,title,amount,cur},'Изменение отправлено — ждём согласия всех');return}
     if(ga==='close'){if(confirm('Завершить групповой спор и посчитать итоги? Отменить нельзя.'))act('group_close',{id:gid},'Спор завершён');return}
     return}
   const gdc=e.target.closest('[data-gdc]');if(gdc){DSEL['g'+gdc.dataset.id]=gdc.dataset.gdc;hp();render();return}
@@ -1065,6 +1118,7 @@ document.addEventListener('click',e=>{
   // выбор модели расчёта
   const po=e.target.closest('[data-po]');if(po){hp();document.querySelectorAll('#g-payout .payb').forEach(x=>x.classList.toggle('on',x===po));
     const gm=$('#g-money');if(gm)gm.style.display=po.dataset.po==='none'?'none':'';return}
+  const gec=e.target.closest('[data-gec]');if(gec){hp();document.querySelectorAll('#ge-cur .segb').forEach(x=>x.classList.toggle('on',x===gec));return}
   const gcur=e.target.closest('[data-gc]');if(gcur){hp();document.querySelectorAll('#g-cur .segb').forEach(x=>x.classList.toggle('on',x===gcur));return}
   const a=e.target.closest('[data-act]');if(!a)return;const act0=a.dataset.act,id=a.dataset.id;hp();
   if(act0==='admin'){openAdmin();return}
