@@ -643,13 +643,19 @@ function oppOf(b){const mineA=b.mine==='a';return{name:mineA?b.nb:b.na,ava:mineA
 function card(b){
   const o=oppOf(b);
   let cls='p',badge='',acts='',note='';
-  if(b.status==='resolved'){const iWon=(b.winner===ME.id);cls=iWon?'w':'l';badge=`<span class="d-badge">${iWon?'Победа':'Поражение'}</span>`;acts=`<button class="bt gh" data-act="rematch" data-id="${b.id}">Реванш</button>`;
-    // денежный спор — погашение долга
-    if(Number(b.amt)>0){
+  if(b.status==='resolved'){
+    const bw=b.outcome==='both_win',bl=b.outcome==='both_lose';
+    const iWon=(b.winner===ME.id);
+    cls=bw?'w':bl?'l':(iWon?'w':'l');
+    badge=`<span class="d-badge">${bw?'Оба выиграли':bl?'Оба проиграли':(iWon?'Победа':'Поражение')}</span>`;
+    acts=`<button class="bt gh" data-act="rematch" data-id="${b.id}">Реванш</button>`;
+    // денежный спор с одним победителем — погашение долга
+    if(Number(b.amt)>0&&b.winner){
       if(b.paid){note=`<div class="d-note paid">✓ Долг закрыт — ${money(Number(b.amt),b.cur)} учтены в балансе</div>`}
       else if(iWon){acts=`<button class="bt win" data-act="mark-paid" data-id="${b.id}">Оплачен</button>`+acts;note=`<div class="d-note">Тебе должны ${money(Number(b.amt),b.cur)}. Как вернут — жми «Оплачен».</div>`}
       else{note=`<div class="d-note">Долг ${money(Number(b.amt),b.cur)} — ждём, пока ${esc(o.name)} подтвердит оплату</div>`}
-    }}
+    } else if(Number(b.amt)>0&&(bw||bl)){note=`<div class="d-note">Ставка ${money(Number(b.amt),b.cur)} — деньги не переходят (общий исход)</div>`}
+  }
   else if(b.status==='conflict'){cls='c';badge='<span class="d-badge">Спорно</span>'}
   else if(b.status==='proposed'&&b.mine==='b'){badge=`<span class="d-badge">${b.kind==='daily'?'Ежедневный вызов':'Вызов'}</span>`}
   else badge='<span class="d-badge">Активно</span>';
@@ -658,7 +664,7 @@ function card(b){
     acts=`<button class="bt pri" data-act="accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="decline" data-id="${b.id}">Отклонить</button>`;
   else if(b.status==='proposed'&&b.mine==='a'){note='<div class="d-note">Ждём ответа соперника</div>';acts=cancelBtns(b)}
   else if(b.status==='active'&&!claimedByMe(b)&&!claimedByOpp(b)){note=cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
-  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">Соперник отметил, что победил <b style="color:var(--text)">${esc(claimMeansOppSaysWinner(b))}</b>. Согласен?</div>`+cancelNote(b);acts=confirmBtns(b)+cancelBtns(b)}
+  else if(b.status==='active'&&claimedByOpp(b)&&!claimedByMe(b)){note=`<div class="d-note">Соперник отметил исход: <b style="color:var(--text)">${esc(oppClaimText(b))}</b>. Согласен?</div>`+cancelNote(b);acts=confirmBtns(b)+cancelBtns(b)}
   else if(b.status==='active'&&claimedByMe(b)){note='<div class="d-note">Ты отметил исход — ждём подтверждения</div>'+cancelNote(b);acts=cancelBtns(b)}
   else if(b.status==='conflict'){note='<div class="d-note">Вы указали разных победителей. Переголосуйте честно:</div>'+cancelNote(b);acts=resultBtns(b)+cancelBtns(b)}
 
@@ -667,6 +673,15 @@ function card(b){
   if(live&&b.ts){const over=b.deadline&&Date.now()/1000>b.deadline;
     const dl=b.deadline?(over?`просрочен`:`до итога ${left(b.deadline)}`):'';
     tmr=`<div class="d-time ${over?'over':''}">идёт ${ago(b.ts)}${dl?' · '+dl:''}</div>`;}
+  // изменение спора по согласию обоих
+  let editUi='';
+  if(b.mine!=='judge'&&(b.status==='proposed'||b.status==='active'||b.status==='conflict')){
+    if(b.edit){
+      if(b.edit.by===ME.id){editUi=`<div class="d-note">Ты предложил изменить спор — ждём согласия соперника</div><button class="bt gh" data-act="edit-cancel" data-id="${b.id}">Отменить изменение</button>`;}
+      else{const e=b.edit;const ed=e.deadline?('до '+new Date(e.deadline*1000).toLocaleDateString('ru-RU')):'без срока';
+        editUi=`<div class="d-note">Соперник предлагает изменить:<br>«${esc(e.terms)}»${Number(e.amt)>0?' · ставка '+money(Number(e.amt),e.cur):' · без ставки'} · ${ed}</div><button class="bt pri" data-act="edit-accept" data-id="${b.id}">Принять</button><button class="bt gh" data-act="edit-reject" data-id="${b.id}">Отклонить</button>`;}
+    } else if(!b.cr){editUi=`<button class="bt gh" data-act="edit-open" data-id="${b.id}">Изменить спор</button>`;}
+  }
   return `<div class="d ${cls}">
     <div class="d-top"><div class="d-vs">${ava(o.ava,o.name)}<span class="nm">${esc(o.name)}</span></div>${badge}</div>
     <div class="d-terms">${esc(b.terms)||'<span style="color:var(--dim)">(без описания)</span>'}</div>
@@ -674,6 +689,7 @@ function card(b){
     ${tmr}
     ${note}
     ${acts?`<div class="d-act">${acts}</div>`:''}
+    ${editUi?`<div class="d-act">${editUi}</div>`:''}
   </div>`;
 }
 function stakeLine(b){
@@ -682,7 +698,7 @@ function stakeLine(b){
   if(b.stake)return `<div class="d-stake">Ставка: <b>${esc(b.stake)}</b></div>`;
   return '';
 }
-function resultBtns(b){return `<button class="bt win" data-act="result" data-id="${b.id}" data-side="me">Победил я</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="opp">Победил ${esc(oppOf(b).name)}</button>`}
+function resultBtns(b){return `<button class="bt win" data-act="result" data-id="${b.id}" data-side="me">Победил я</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="opp">Победил ${esc(oppOf(b).name)}</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bw">Оба выиграли</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bl">Оба проиграли</button>`}
 // соперник уже отметил победителя — второму не нужно выбирать заново, только подтвердить или оспорить
 function confirmBtns(b){return `<button class="bt win" data-act="result" data-id="${b.id}" data-side="confirm">Подтвердить</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="dispute">Не согласен</button>`}
 function cancelNote(b){if(b.status==='proposed'||!b.cr)return '';
@@ -701,9 +717,13 @@ function judgeCard(b){
     ${stakeLine(b)}
     ${(b.ts&&live)?`<div class="d-time">идёт ${ago(b.ts)}</div>`:''}
     <div class="d-note">Реши, кто прав — вердикт окончательный:</div>
-    <div class="d-act"><button class="bt win" data-act="result" data-id="${b.id}" data-side="ja">Победил ${esc(b.na)}</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="jb">Победил ${esc(b.nb)}</button></div>
+    <div class="d-act"><button class="bt win" data-act="result" data-id="${b.id}" data-side="ja">Победил ${esc(b.na)}</button><button class="bt loss" data-act="result" data-id="${b.id}" data-side="jb">Победил ${esc(b.nb)}</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bw">Оба выиграли</button><button class="bt gh" data-act="result" data-id="${b.id}" data-side="bl">Оба проиграли</button></div>
   </div>`;
 }
+function oppClaimText(b){const oc=b.mine==='a'?b.bc:b.ac;
+  if(oc==='bw')return 'оба выиграли';if(oc==='bl')return 'оба проиграли';
+  const oppIsA=b.mine==='b';const winnerIsOpp=(oc==='a'&&oppIsA)||(oc==='b'&&!oppIsA);
+  return 'победил '+(winnerIsOpp?oppOf(b).name:(ME.nick||'ты'));}
 function claimMeansOppSaysWinner(b){const oppClaim=b.mine==='a'?b.bc:b.ac;/* opp says side a/b won */const oppIsA=b.mine==='b';const winnerIsOpp=(oppClaim==='a'&&oppIsA)||(oppClaim==='b'&&!oppIsA);return winnerIsOpp?oppOf(b).name:(ME.nick||'ты')}
 
 function peopleView(){
@@ -829,6 +849,26 @@ function pickMyAvatar(){
   inp.click();
 }
 async function saveMyAva(data){try{apply(await req('setnick',{ava:data}));toast(data?'Аватар обновлён':'Аватар убран');openProfile();}catch(e){toast(''+e.message)}}
+function openEdit(b){
+  const cur=b.cur==='RUB'?'RUB':'USD';
+  const dlv=b.deadline?new Date(b.deadline*1000).toISOString().slice(0,10):'';
+  $('#ov').innerHTML=`<div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3>Изменить спор</h3><button class="x" data-close>×</button></div>
+    <div class="hint" style="margin-bottom:12px">Изменения применятся, только когда соперник их подтвердит.</div>
+    <div class="sub">О чём спор</div>
+    <textarea class="fld" id="c-terms" maxlength="500">${esc(b.terms||'')}</textarea>
+    <div class="sub">Ставка</div>
+    <div class="arow2" style="margin-bottom:6px">
+      <input class="fld" id="c-amt" type="number" min="0" inputmode="decimal" placeholder="0" style="flex:1" value="${Number(b.amt)>0?esc(b.amt):''}">
+      <div class="seg cur" id="c-cur">
+        <button type="button" class="segb ${cur==='USD'?'on':''}" data-c="USD">$</button>
+        <button type="button" class="segb ${cur==='RUB'?'on':''}" data-c="RUB">₽</button></div></div>
+    <div class="sub">Срок подвести итог <span style="color:var(--dim);font-weight:600">(необязательно)</span></div>
+    <input class="fld" id="c-dl" type="date" min="${new Date().toISOString().slice(0,10)}" value="${dlv}">
+    <button class="bt pri" style="width:100%;padding:14px" data-act="edit-send" data-id="${b.id}">Предложить изменение</button>
+  </div>`;
+  $('#ov').classList.add('on');setTimeout(()=>{const t=$('#c-terms');t&&t.focus()},100);
+}
 function openDebtReturn(){
   $('#ov').innerHTML=`<div class="sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>Мне вернули долг</h3><button class="x" data-close>×</button></div>
@@ -1062,11 +1102,22 @@ document.addEventListener('click',e=>{
   if(act0==='decline')return act('decline',{id});
   if(act0==='cancel')return act('cancel',{id});
   if(act0==='cancel-reject')return act('cancel_reject',{id});
+  if(act0==='edit-open'){const b=BETS.find(x=>x.id==id);if(b)openEdit(b);return}
+  if(act0==='edit-accept')return act('edit_accept',{id},'Изменения приняты');
+  if(act0==='edit-reject')return act('edit_reject',{id},'Изменение отклонено');
+  if(act0==='edit-cancel')return act('edit_reject',{id},'Изменение отменено');
+  if(act0==='edit-send'){const terms=$('#c-terms').value.trim();if(!terms){toast('Напиши, о чём спор');return}
+    const cn=$('#c-cur .segb.on');const cur=cn?cn.dataset.c:'USD';
+    const amount=Math.max(0,parseFloat($('#c-amt').value)||0);
+    let deadline='';const dv=(($('#c-dl')||{}).value||'').trim();
+    if(dv){const ms=new Date(dv+'T23:59:59').getTime();if(ms>Date.now())deadline=Math.floor(ms/1000)}
+    closeOv();act('edit_propose',{id,terms,amount,cur,deadline},'Изменение отправлено — ждём согласия');return}
   if(act0==='result'){const b=BETS.find(x=>x.id==id);if(!b)return;const s=a.dataset.side;
     let winner;
-    if(s==='ja')winner='a'; else if(s==='jb')winner='b';               // вердикт судьи — сторона напрямую
-    else if(s==='confirm')winner=claimedByOpp(b);                      // согласен с соперником -> та же сторона
-    else if(s==='dispute')winner=(claimedByOpp(b)==='a'?'b':'a');      // не согласен -> спорный результат
+    if(s==='bw'||s==='bl')winner=s;                                    // оба выиграли / оба проиграли
+    else if(s==='ja')winner='a'; else if(s==='jb')winner='b';          // вердикт судьи — сторона напрямую
+    else if(s==='confirm')winner=claimedByOpp(b);                      // согласен -> тот же исход
+    else if(s==='dispute'){const oc=claimedByOpp(b);winner=oc==='a'?'b':oc==='b'?'a':oc==='bw'?'bl':'bw';} // не согласен -> другой исход -> спорно
     else winner=(s==='me')?b.mine:(b.mine==='a'?'b':'a');             // участник: я/соперник -> a/b
     return act('result',{id,winner});}
 });
